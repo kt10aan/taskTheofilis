@@ -17,6 +17,7 @@ namespace fs = std::filesystem;
 int main(int argc, char* argv[]) {
     string inputFile(argv[1]);
 
+    // Check for the presence of the file
     fstream f(inputFile);
         if (f.good()) {
             cout << "Input file: " << inputFile << endl;
@@ -24,7 +25,8 @@ int main(int argc, char* argv[]) {
         else {
             cout << "Input file not found" << endl;
         }
-            
+       
+    // Load the input file    
     int width, height, channels;
     uint8_t* imageData = stbi_load(inputFile.c_str(), &width, &height, &channels, 3);
     if (imageData == nullptr) {
