@@ -14,6 +14,10 @@
 using namespace std;
 namespace fs = std::filesystem;
 
+// Image dimensions
+const int H = 512;
+const int W = 768;
+
 void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image){
     // Conversion based on Luminosity 
     for (int y = H - 1;  y>= 0; --y) {
@@ -23,6 +27,18 @@ void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image){
             greyscale_image[greyScaleIndex]=image[index] * 0.3 + image[index+1] * 0.59 + image[index+2] * 0.11;
         }  
     }
+}
+
+
+// Unflatten 1D arrays to 2D arrays. First reason is readability and Second reason is faster operations
+// Fewer multiplicatins inside loops 
+void unflattenDataArray(uint8_t* data_array, int image_array[W][H]) {
+    for (int y=0; y < H; ++y) { 
+        for (int x=0; x < W; ++x) {
+            int index = (y * W + x) ;
+            image_array[x][y] = data_array[index];
+        }
+    }  
 }
 
 int main(int argc, char* argv[]) {
@@ -45,8 +61,13 @@ int main(int argc, char* argv[]) {
         return -1;
     }
 
+    // Convert to greyscale
     uint8_t* greyScaleData = new uint8_t[W * H];
     convertToGreyscale(imageData, greyScaleData);
+
+    // Unflatten array for ease and speed
+    int greyscaleImage[W][H];
+    unflattenDataArray(greyScaleData, greyscaleImage);
     
     return 0;
 }
