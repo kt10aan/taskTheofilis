@@ -18,8 +18,8 @@ namespace fs = std::filesystem;
 const int H = 512;
 const int W = 768;
 
-void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image){
-    // Conversion based on Luminosity 
+// Greyscale conversion based on luminosity
+void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image) {
     for (int y = H - 1;  y>= 0; --y) {
         for (int x = 0; x < W; ++x) {
             int greyScaleIndex = (y * W + x);
@@ -39,6 +39,24 @@ void unflattenDataArray(uint8_t* data_array, int image_array[W][H]) {
             image_array[x][y] = data_array[index];
         }
     }  
+}
+
+int convolution3(float window[3][3], float kernel[3][3]){
+    int sum=0;
+    for (int i = 0; i < 3 ; ++i){
+        for (int j=0; j < 3 ; ++j){
+            sum  += window[i][j] * kernel[i][j];
+        }
+    }
+}
+
+int convolution5(float window[5][5], float kernel[5][5]){
+    int sum=0;
+    for (int i = 0; i < 5 ; ++i){
+        for (int j=0; j < 5 ; ++j){
+            sum  += window[i][j] * kernel[i][j];
+        }
+    }
 }
 
 int main(int argc, char* argv[]) {
