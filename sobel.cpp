@@ -14,6 +14,17 @@
 using namespace std;
 namespace fs = std::filesystem;
 
+void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image){
+    // Conversion based on Luminosity 
+    for (int y = H - 1;  y>= 0; --y) {
+        for (int x = 0; x < W; ++x) {
+            int greyScaleIndex = (y * W + x);
+            int index = greyScaleIndex * 3;
+            greyscale_image[greyScaleIndex]=image[index] * 0.3 + image[index+1] * 0.59 + image[index+2] * 0.11;
+        }  
+    }
+}
+
 int main(int argc, char* argv[]) {
     string inputFile(argv[1]);
 
@@ -33,5 +44,9 @@ int main(int argc, char* argv[]) {
         std::cerr << "Error loading image: " << inputFile << std::endl;
         return -1;
     }
+
+    uint8_t* greyScaleData = new uint8_t[W * H];
+    convertToGreyscale(imageData, greyScaleData);
+    
     return 0;
 }
