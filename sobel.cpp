@@ -15,5 +15,21 @@ using namespace std;
 namespace fs = std::filesystem;
 
 int main(int argc, char* argv[]) {
+    string inputFile(argv[1]);
+
+    fstream f(inputFile);
+        if (f.good()) {
+            cout << "Input file: " << inputFile << endl;
+        }
+        else {
+            cout << "Input file not found" << endl;
+        }
+            
+    int width, height, channels;
+    uint8_t* imageData = stbi_load(inputFile.c_str(), &width, &height, &channels, 3);
+    if (imageData == nullptr) {
+        std::cerr << "Error loading image: " << inputFile << std::endl;
+        return -1;
+    }
     return 0;
 }
