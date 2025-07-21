@@ -7,13 +7,13 @@
 #include <cmath>
 #include <vector>
 #include <omp.h>
-#include "ctrack.hpp"
+#include "include/ctrack.hpp"
 
 // needed forr the stb image load/write functions
 #define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
+#include "include/stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "stb_image_write.h"
+#include "include/stb_image_write.h"
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -207,6 +207,11 @@ void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
         }
     }
 }
+
+/* The Sobel operator function takes as arguments the padded image
+containing the smoothed image after the gaussian blur filter and
+and an array to hold the values of the gradients for the edge map
+*/
 
 void sobel(int pad_image[padW][padH], int edges[W][H]) {
     CTRACK;
