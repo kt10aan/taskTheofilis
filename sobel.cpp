@@ -29,7 +29,14 @@ const int padW = 770;
 const int gpadH = 516;
 const int gpadW = 772;
 
- int paddedImage[padW][padH];
+/*
+Declare them here so we can easily go back and 
+produce gx,gy etc images
+*/
+int paddedImage[padW][padH];
+int GxImage[W][H];
+int GyImage[W][H];
+int edgesImage[W][H];
 
 // Greyscale conversion based on luminosity
 void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image) {
@@ -211,6 +218,18 @@ void sobel(int pad_image[padW][padH], int Gx[W][H], int Gy[W][H], int edges[W][H
             Gy[i-1][j-1] = convolution3x3(window, kernelY);
             sqSum = Gx[i-1][j-1]*Gx[i-1][j-1] + Gy[i-1][j-1]*Gy[i-1][j-1];
             edges[i-1][j-1] = sqrt(sqSum);
+            
+            //angle[i-1][j-1] = atan2(Gy[i-1][j-1],Gx[i-1][j-1]);
+        }
+    }
+}
+
+// Flatten the 2D array so it can be written to file
+void flattenArray(uint8_t* image_data, int image[W][H]) {
+    for (int y = H - 1;  y>= 0; --y) {
+        for (int x = 0; x < W; ++x) {
+            int index = (y * W + x);
+            image_data[index]=image[x][y];
         }
     }
 }
@@ -237,6 +256,7 @@ int main(int argc, char* argv[]) {
 
     // Convert to greyscale
     uint8_t* greyScaleData = new uint8_t[W * H];
+    
     convertToGreyscale(imageData, greyScaleData);
     stbi_write_png("greyscalearray.png", W, H, 1, greyScaleData, W);
     // Unflatten array for ease and speed
@@ -263,11 +283,9 @@ int main(int argc, char* argv[]) {
     // Insert the gaussian blur image in it
     insertGaussBlurInPaddedArray(gaussImage, paddedImage);
 
-    int GxImage[W][H];
-    int GyImage[W][H];
-    int edgesImage[W][H];
-    //sobel(paddedImage, GxImage, GyImage, edgesImage);
-
+    
+    sobel(paddedImage, GxImage, GyImage, edgesImage);
+    
 
     // Uncomment for benchmarking
     //ctrack::result_print();
