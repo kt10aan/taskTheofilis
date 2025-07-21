@@ -285,6 +285,10 @@ int main(int argc, char* argv[]) {
 
     
     sobel(paddedImage, GxImage, GyImage, edgesImage);
+
+    uint8_t* edgesData = new uint8_t[W * H];
+    flattenArray(edgesData, edgesImage);
+    stbi_write_png("edges.png", W, H, 1, edgesData, W);
     
 
     // Uncomment for benchmarking
