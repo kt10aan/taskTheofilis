@@ -132,6 +132,7 @@ void insertGaussBlurInPaddedArray(int gauss_image[W][H], int pad_image[padW][pad
 }
 
 /*
+Convolution functions for 3x3 and 5x5 kernels.
 Again,vectors wold be more elegant and easier without the 
 need for 2 different functions
 */
@@ -157,6 +158,7 @@ int convolution5x5(float window[5][5], float kernel[5][5]) {
     return sum;
 }
 
+// Function for a 5x5 gauss kernel with a sigma of 1.0
 void generateGaussKernel(float kernel[5][5]) {
 CTRACK;
 float sigma=1.0;
@@ -182,6 +184,7 @@ double sum = 0.0;
     }
 }
 
+// Smoothing function using gauss blur filter
 void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
     CTRACK;
     float kernel[5][5];
@@ -196,13 +199,11 @@ void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
             for (int x=0; x < 5; ++x) {
                 for (int y=0; y < 5 ; ++y) {
                     window[x][y] = gpad_image[i+offsetX][j+offsetY];
-                   // cout << to_string(x) << " " << to_string(y) << " " << to_string(offsetX) << " " << to_string(offsetY) << endl;
                     offsetY++;
                 }
                 offsetX++;
                 offsetY=-2;
             }
-            //cout << to_string(i) << " " << to_string(j) << endl;
             image_gauss[i][j] = convolution5x5(window,kernel);
         }
     }
@@ -296,7 +297,6 @@ int main(int argc, char* argv[]) {
     
     // Convert to greyscale
     uint8_t* tempData = new uint8_t[W * H];
-    
     convertToGreyscale(imageData, tempData);
 
     // Unflatten array for ease and speed
@@ -334,12 +334,12 @@ int main(int argc, char* argv[]) {
     // Write the file
     stbi_write_png(filename.c_str(), W, H, 1, tempData, W);
 
+    // Clear memory
     stbi_image_free(imageData);
     stbi_image_free(tempData);
 
     // Uncomment for benchmarking
     //ctrack::result_print();
-
 
     return 0;
 }
