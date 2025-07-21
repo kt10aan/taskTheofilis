@@ -258,6 +258,7 @@ void flattenArray(uint8_t* image_data, int image[W][H]) {
     
 int main(int argc, char* argv[]) {
     string inputFile(argv[1]);
+    string outputPath(argv[2]);
     
     // Check for the presence of the file
     fstream f(inputFile);
@@ -267,7 +268,19 @@ int main(int argc, char* argv[]) {
         else {
             cout << "Input file not found" << endl;
         }
-       
+    
+    cout << "Output path: " << outputPath << endl;
+
+    // Process the output path
+    fs::path p = (outputPath.c_str());
+
+    // Separate filename and directory
+    string filename = p.filename();
+    string outputDirectory = p.remove_filename();
+
+    // Create directory (non-destructive if directory exists)
+    fs::create_directory(outputDirectory.c_str());
+  
     // Load the input file    
     int width, height, channels;
     uint8_t* imageData = stbi_load(inputFile.c_str(), &width, &height, &channels, 3);
@@ -275,7 +288,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "Error loading image: " << inputFile << std::endl;
         return -1;
     }
-
+    
     // Convert to greyscale
     uint8_t* tempData = new uint8_t[W * H];
     
@@ -310,12 +323,17 @@ int main(int argc, char* argv[]) {
     // Flatten edge image data
     flattenArray(tempData, edgesImage);
 
+    // cd to the output directory
+    chdir(outputDirectory.c_str());
+
     // Write the file
-    stbi_write_png("edges.png", W, H, 1, tempData, W);
-    
+    stbi_write_png(filename.c_str(), W, H, 1, tempData, W);
+
+    stbi_image_free(imageData);
+    stbi_image_free(tempData);
 
     // Uncomment for benchmarking
-    ctrack::result_print();
+    //ctrack::result_print();
 
 
     return 0;
