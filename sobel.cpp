@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <cmath>
 #include <vector>
+#include <omp.h>
 #include "ctrack.hpp"
 
 // needed forr the stb image load/write functions
