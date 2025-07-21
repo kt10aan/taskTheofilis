@@ -29,6 +29,8 @@ const int padW = 770;
 const int gpadH = 516;
 const int gpadW = 772;
 
+ int paddedImage[padW][padH];
+
 // Greyscale conversion based on luminosity
 void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image) {
     for (int y = H - 1;  y>= 0; --y) {
@@ -99,7 +101,7 @@ Again, vectors would be more elegant and easier.
 */
 void createPadding1Array(int pad_image[padW][padH]) {
 
-    // zero out 2 pixels at each side
+    // zero out 1 pixels at each side
     for (int x=0; x < padW; ++x) {
         pad_image[x][0] = 0;
         pad_image[x][gpadW-1] = 0;
@@ -182,8 +184,36 @@ void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
     }
 }
 
+void sobel(int pad_image[padW][padH], int Gx[W][H], int Gy[W][H], int edges[W][H]) {
+    //CTRACK;
 
+    // Kernel for both directions
+    float kernelX[3][3] = {{-1, 0, 1},{-2, 0, 2},{-1, 0, 1}};
+    float kernelY[3][3] = {{-1, -2, -1},{0, 0, 0},{1, 2, 1}};
+    float window[3][3];
 
+    for (int i = 1; i < padW - 1; ++i) {
+        for (int j = 1; j < padH - 1; ++j) {
+            float sqSum;
+            // Fill the 3x3 window
+            window[0][0] = pad_image[i-1][j-1];
+            window[0][1] = pad_image[i-1][j];
+            window[0][2] = pad_image[i-1][j+1];
+            window[1][0] = pad_image[i][j-1];
+            window[1][1] = pad_image[i][j];
+            window[1][2] = pad_image[i][j+1];
+            window[2][0] = pad_image[i+1][j-1];
+            window[2][1] = pad_image[i+1][j];
+            window[2][2] = pad_image[i+1][j+1];
+            
+            // Apply convolution
+            Gx[i-1][j-1] = convolution3x3(window, kernelX);
+            Gy[i-1][j-1] = convolution3x3(window, kernelY);
+            sqSum = Gx[i-1][j-1]*Gx[i-1][j-1] + Gy[i-1][j-1]*Gy[i-1][j-1];
+            edges[i-1][j-1] = sqrt(sqSum);
+        }
+    }
+}
     
 int main(int argc, char* argv[]) {
     string inputFile(argv[1]);
@@ -227,13 +257,17 @@ int main(int argc, char* argv[]) {
     gaussBlur(gpaddedImage, gaussImage);
 
     // Create an array with a zero padding of 1
-    int paddedImage[padW][padH];
+    //int paddedImage[padW][padH];
     createPadding1Array(paddedImage);
 
     // Insert the gaussian blur image in it
     insertGaussBlurInPaddedArray(gaussImage, paddedImage);
 
-    
+    int GxImage[W][H];
+    int GyImage[W][H];
+    int edgesImage[W][H];
+    //sobel(paddedImage, GxImage, GyImage, edgesImage);
+
 
     // Uncomment for benchmarking
     //ctrack::result_print();
