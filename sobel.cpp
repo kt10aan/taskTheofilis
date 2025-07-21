@@ -4,6 +4,7 @@
 #include <fstream>
 #include <cstdint>
 #include <unistd.h>
+#include <cmath>
 
 // needed forr the stb image load/write functions
 #define STB_IMAGE_IMPLEMENTATION
@@ -17,6 +18,10 @@ namespace fs = std::filesystem;
 // Image dimensions
 const int H = 512;
 const int W = 768;
+
+// kernel size
+int pad = 2;
+const int kernel_dim=3;
 
 // Greyscale conversion based on luminosity
 void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image) {
@@ -41,22 +46,70 @@ void unflattenDataArray(uint8_t* data_array, int image_array[W][H]) {
     }  
 }
 
-int convolution3(float window[3][3], float kernel[3][3]){
+int convolution3x3(float window[3][3], float kernel[3][3]) {
     int sum=0;
     for (int i = 0; i < 3 ; ++i){
         for (int j=0; j < 3 ; ++j){
             sum  += window[i][j] * kernel[i][j];
         }
     }
+    return sum;
 }
 
-int convolution5(float window[5][5], float kernel[5][5]){
+int convolution5x5(float window[5][5], float kernel[5][5]) {
     int sum=0;
     for (int i = 0; i < 5 ; ++i){
         for (int j=0; j < 5 ; ++j){
             sum  += window[i][j] * kernel[i][j];
         }
     }
+    //cout <<"TEST" <<endl;
+    return sum;
+}
+void gaussBlur(int image[W][H], int image_gauss[W][H]) {
+   float kernel[5][5] = {
+        {2.0f/159.0f, 4.0f/159.0f, 5.0f/159.0f, 4.0f/159.0f, 2.0f/159.0f},
+        {4.0f/159.0f, 9.0f/159.0f, 12.0f/159.0f, 9.0f/159.0f, 4.0f/159.0f},
+        {5.0f/159.0f, 12.0f/159.0f, 15.0f/159.0f, 12.0f/159.0f, 5.0f/159.0f},
+        {4.0f/159.0f, 9.0f/159.0f, 12.0f/159.0f, 9.0f/159.0f, 4.0f/159.0f},
+        {2.0f/159.0f, 4.0f/159.0f, 4.0f/159.0f, 4.0f/159.0f, 2.0f/159.0f}
+    }; 
+    float window[5][5];
+    int offsetX = -2;
+    int offsetY = -2;
+
+    for (int i = 2; i < W - 2; ++i) {
+        for (int j = 2; j < H -2 ; ++j) {
+            offsetX=-2;
+            for (int x=0; x < 5; ++x) {
+                for (int y=0; y < 5 ; ++y) {
+                    window[x][y] = image[i+offsetX][j+offsetY];
+                    cout << to_string(x) << " " << to_string(y) << " " << to_string(offsetX) << " " << to_string(offsetY) << endl;
+                    offsetY++;
+                }
+                offsetX++;
+                offsetY=-2;
+                cout << "TEST3" << endl;
+            }
+            cout << to_string(i) << " " << to_string(j) << endl;
+            image_gauss[i][j] = convolution5x5(window,kernel);
+        }
+    }
+ cout << "TEST2" << endl;
+    //fill borders with the same value
+    // for (int i=0; i<H; ++i) {
+    //     image_gauss[i][0] = image[i][0];
+    //     image_gauss[i][1] = image[i][1];
+    //     image_gauss[i][H-2] = image[i][H-2];
+    //     image_gauss[i][H-1] = image[i][H-1];
+    // }
+    
+    // for (int j=0; j<W; ++j) {
+    //     image_gauss[0][j] = image[0][j];
+    //     image_gauss[1][j] = image[1][j];
+    //     image_gauss[W-1][j] = image[W-1][j];
+    //     image_gauss[W-2][j] = image[W-2][j];
+    // }
 }
 
 int main(int argc, char* argv[]) {
@@ -86,6 +139,10 @@ int main(int argc, char* argv[]) {
     // Unflatten array for ease and speed
     int greyscaleImage[W][H];
     unflattenDataArray(greyScaleData, greyscaleImage);
+
+
+    int gaussImage[W][H];
+    gaussBlur(greyscaleImage, gaussImage);
     
     return 0;
 }
