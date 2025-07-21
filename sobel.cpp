@@ -51,59 +51,51 @@ void unflattenDataArray(uint8_t* data_array, int image_array[W][H]) {
     }  
 }
 
-void createPadding1Array(int pad_image[padW][padH]){
-        for (int x=0; x < padW; ++x) {
-        
-            pad_image[x][0] = 0;
-            pad_image[x][gpadW-1] = 0;
-        }
-        
-        for (int y=0; y < padH; ++y) {
-            pad_image[0][y]=0;
-            pad_image[padH-1][y]=0;
-        }
+void createPadding1Array(int pad_image[padW][padH]) {
+    for (int x=0; x < padW; ++x) {
+        pad_image[x][0] = 0;
+        pad_image[x][gpadW-1] = 0;
     }
-
-    void createPadding2Array(int pad_image[gpadW][gpadH]){
-        for (int x=0; x < gpadW; ++x) {
         
-            pad_image[x][0] = 0;
-            pad_image[x][1] = 0;
-            pad_image[x][gpadW-1] = 0;
-            pad_image[x][gpadW-2] = 0;
-        }
-        
-        for (int y=0; y < gpadH; ++y) {
-            pad_image[0][y]=0;
-            pad_image[1][y]=0;
-            pad_image[gpadH-1][y]=0;
-            pad_image[gpadH-2][y]=0;
-        }
+    for (int y=0; y < padH; ++y) {
+        pad_image[0][y]=0;
+        pad_image[padH-1][y]=0;
     }
+}
 
-void insertGaussBlurInPaddedArray(int gauss_image[W][H], int pad_image[padW][padH]){
+void createPadding2Array(int pad_image[gpadW][gpadH]) {
+    for (int x=0; x < gpadW; ++x) {
+        pad_image[x][0] = 0;
+        pad_image[x][1] = 0;
+        pad_image[x][gpadW-1] = 0;
+        pad_image[x][gpadW-2] = 0;
+    }
+        
+    for (int y=0; y < gpadH; ++y) {
+        pad_image[0][y]=0;
+        pad_image[1][y]=0;
+        pad_image[gpadH-1][y]=0;
+        pad_image[gpadH-2][y]=0;
+    }
+}
 
-        //CTRACK;
-        for (int y=0; y < H; ++y) {
-     
-            for (int x=0;x<W;++x){
-
+void insertGaussBlurInPaddedArray(int gauss_image[W][H], int pad_image[padW][padH]) {
+    //CTRACK;
+    for (int y=0; y < H; ++y) {
+        for (int x=0;x<W;++x){
             pad_image[x+1][y+1] = gauss_image[x][y];
-            }
         }
     }
+}
 
 void insertGreyscaleInPaddedArray(int greyscale_image[W][H], int pad_image[gpadW][gpadH]){
-
-        //CTRACK;
-        for (int y=0; y < H; ++y) {
-     
-            for (int x=0;x<W;++x){
-
+    //CTRACK;
+    for (int y=0; y < H; ++y) {
+        for (int x=0;x<W;++x){
             pad_image[x+2][y+2] = greyscale_image[x][y];
-            }
         }
     }
+}
 
 int convolution3x3(float window[3][3], float kernel[3][3]) {
     int sum=0;
@@ -122,12 +114,11 @@ int convolution5x5(float window[5][5], float kernel[5][5]) {
             sum  += window[i][j] * kernel[i][j];
         }
     }
-    //cout <<"TEST" <<endl;
     return sum;
 }
 
 
-void gaussBlur(int image[W][H], int image_gauss[W][H]) {
+void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
    float kernel[5][5] = {
         {2.0f/159.0f, 4.0f/159.0f, 5.0f/159.0f, 4.0f/159.0f, 2.0f/159.0f},
         {4.0f/159.0f, 9.0f/159.0f, 12.0f/159.0f, 9.0f/159.0f, 4.0f/159.0f},
@@ -147,7 +138,7 @@ void gaussBlur(int image[W][H], int image_gauss[W][H]) {
             offsetX=-2;
             for (int x=0; x < 5; ++x) {
                 for (int y=0; y < 5 ; ++y) {
-                    window[x][y] = image[i+offsetX][j+offsetY];
+                    window[x][y] = gpad_image[i+offsetX][j+offsetY];
                    // cout << to_string(x) << " " << to_string(y) << " " << to_string(offsetX) << " " << to_string(offsetY) << endl;
                     offsetY++;
                 }
@@ -157,21 +148,6 @@ void gaussBlur(int image[W][H], int image_gauss[W][H]) {
             //cout << to_string(i) << " " << to_string(j) << endl;
             image_gauss[i][j] = convolution5x5(window,kernel);
         }
-    }
-
-    //fill borders with the same value
-    for (int i=0; i<H; ++i) {
-        image_gauss[i][0] = image[i][0];
-        image_gauss[i][1] = image[i][1];
-        image_gauss[i][H-2] = image[i][H-2];
-        image_gauss[i][H-1] = image[i][H-1];
-    }
-    
-    for (int j=0; j<W; ++j) {
-        image_gauss[0][j] = image[0][j];
-        image_gauss[1][j] = image[1][j];
-        image_gauss[W-1][j] = image[W-1][j];
-        image_gauss[W-2][j] = image[W-2][j];
     }
 }
 
