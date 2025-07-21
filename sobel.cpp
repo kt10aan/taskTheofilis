@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <cmath>
 #include <vector>
+#include "ctrack.hpp"
 
 // needed forr the stb image load/write functions
 #define STB_IMAGE_IMPLEMENTATION
@@ -39,9 +40,11 @@ void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image) {
     }
 }
 
-
-// Unflatten 1D arrays to 2D arrays. First reason is readability and Second reason is faster operations
-// Fewer multiplicatins inside loops 
+/*
+Unflatten 1D arrays to 2D arrays. 
+First reason is readability and Second reason is faster operations
+Fewer multiplicatins inside loops
+*/ 
 void unflattenDataArray(uint8_t* data_array, int image_array[W][H]) {
     for (int y=0; y < H; ++y) { 
         for (int x=0; x < W; ++x) {
@@ -51,7 +54,52 @@ void unflattenDataArray(uint8_t* data_array, int image_array[W][H]) {
     }  
 }
 
+/*
+Create a an array with a padding of 2 at each border.
+To be used for the image to be processes by the gauss blur filter.
+Vectors would have made the process easier and more elegant,
+without the need for 2 different functions but they often
+come with speed penalties when they are resized
+*/
+void createPadding2Array(int gpad_image[gpadW][gpadH]) {
+    
+    // zero out 2 pixels at each side
+    for (int x=0; x < gpadW; ++x) {
+        gpad_image[x][0] = 0;
+        gpad_image[x][1] = 0;
+        gpad_image[x][gpadW-1] = 0;
+        gpad_image[x][gpadW-2] = 0;
+    }
+        
+    for (int y=0; y < gpadH; ++y) {
+        gpad_image[0][y]=0;
+        gpad_image[1][y]=0;
+        gpad_image[gpadH-1][y]=0;
+        gpad_image[gpadH-2][y]=0;
+    }
+}
+
+/*
+Insert the greyscale image in an image padded by w pixel 
+at each side, to be processed by the gauss blur filter
+*/
+void insertGreyscaleInPaddedArray(int greyscale_image[W][H], int gpad_image[gpadW][gpadH]){
+    //CTRACK;
+    for (int y=0; y < H; ++y) {
+        for (int x=0;x<W;++x){
+            gpad_image[x+2][y+2] = greyscale_image[x][y];
+        }
+    }
+}
+
+/*
+Create a an array with a padding of 1 at each border.
+To be used for the image to be processes by the sobel filter.
+Again, vectors would be more elegant and easier.
+*/
 void createPadding1Array(int pad_image[padW][padH]) {
+
+    // zero out 2 pixels at each side
     for (int x=0; x < padW; ++x) {
         pad_image[x][0] = 0;
         pad_image[x][gpadW-1] = 0;
@@ -63,22 +111,10 @@ void createPadding1Array(int pad_image[padW][padH]) {
     }
 }
 
-void createPadding2Array(int pad_image[gpadW][gpadH]) {
-    for (int x=0; x < gpadW; ++x) {
-        pad_image[x][0] = 0;
-        pad_image[x][1] = 0;
-        pad_image[x][gpadW-1] = 0;
-        pad_image[x][gpadW-2] = 0;
-    }
-        
-    for (int y=0; y < gpadH; ++y) {
-        pad_image[0][y]=0;
-        pad_image[1][y]=0;
-        pad_image[gpadH-1][y]=0;
-        pad_image[gpadH-2][y]=0;
-    }
-}
-
+/*
+Insert the result of the gauss blur filter in an image
+padded by 1 pixel at each side, to be processed by the sobel filter
+*/
 void insertGaussBlurInPaddedArray(int gauss_image[W][H], int pad_image[padW][padH]) {
     //CTRACK;
     for (int y=0; y < H; ++y) {
@@ -88,15 +124,10 @@ void insertGaussBlurInPaddedArray(int gauss_image[W][H], int pad_image[padW][pad
     }
 }
 
-void insertGreyscaleInPaddedArray(int greyscale_image[W][H], int pad_image[gpadW][gpadH]){
-    //CTRACK;
-    for (int y=0; y < H; ++y) {
-        for (int x=0;x<W;++x){
-            pad_image[x+2][y+2] = greyscale_image[x][y];
-        }
-    }
-}
-
+/*
+Again,vectors wold be more elegant and easier without the 
+need for 2 different functions
+*/
 int convolution3x3(float window[3][3], float kernel[3][3]) {
     int sum=0;
     for (int i = 0; i < 3 ; ++i){
@@ -181,6 +212,16 @@ int main(int argc, char* argv[]) {
     // Unflatten array for ease and speed
     int greyscaleImage[W][H];
     unflattenDataArray(greyScaleData, greyscaleImage);
+
+    // Create an arary with a zero padding of 2
+    int gpaddedImage[gpadW][gpadH];
+    createPadding2Array(gpaddedImage);
+
+    // Insert the greyscale image in it
+    insertGreyscaleInPaddedArray(greyscaleImage,gpaddedImage);
+
+    // Uncomment for benchmarking
+    //ctrack::result_print();
 
 
     return 0;
