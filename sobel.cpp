@@ -29,13 +29,7 @@ const int padW = 770;
 const int gpadH = 516;
 const int gpadW = 772;
 
-/*
-Declare them here so we can easily go back and 
-produce gx,gy etc images
-*/
 int paddedImage[padW][padH];
-int GxImage[W][H];
-int GyImage[W][H];
 int edgesImage[W][H];
 
 // Greyscale conversion based on luminosity
@@ -191,9 +185,10 @@ void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
     }
 }
 
-void sobel(int pad_image[padW][padH], int Gx[W][H], int Gy[W][H], int edges[W][H]) {
+void sobel(int pad_image[padW][padH], int edges[W][H]) {
     //CTRACK;
-
+    int Gx[W][H];
+    int Gy[W][H];
     // Kernel for both directions
     float kernelX[3][3] = {{-1, 0, 1},{-2, 0, 2},{-1, 0, 1}};
     float kernelY[3][3] = {{-1, -2, -1},{0, 0, 0},{1, 2, 1}};
@@ -255,13 +250,13 @@ int main(int argc, char* argv[]) {
     }
 
     // Convert to greyscale
-    uint8_t* greyScaleData = new uint8_t[W * H];
+    uint8_t* tempData = new uint8_t[W * H];
     
-    convertToGreyscale(imageData, greyScaleData);
-    stbi_write_png("greyscalearray.png", W, H, 1, greyScaleData, W);
+    convertToGreyscale(imageData, tempData);
+    stbi_write_png("greyscalearray.png", W, H, 1, tempData, W);
     // Unflatten array for ease and speed
     int greyscaleImage[W][H];
-    unflattenDataArray(greyScaleData, greyscaleImage);
+    unflattenDataArray(tempData, greyscaleImage);
 
     // Create an array with a zero padding of 2
     int gpaddedImage[gpadW][gpadH];
@@ -277,18 +272,17 @@ int main(int argc, char* argv[]) {
     gaussBlur(gpaddedImage, gaussImage);
 
     // Create an array with a zero padding of 1
-    //int paddedImage[padW][padH];
     createPadding1Array(paddedImage);
 
     // Insert the gaussian blur image in it
     insertGaussBlurInPaddedArray(gaussImage, paddedImage);
+   // flattenArray(tempData, gaussImage);
+    //stbi_write_png("gauss.png", W, H, 1, tempData, W);
 
-    
-    sobel(paddedImage, GxImage, GyImage, edgesImage);
+    sobel(paddedImage, edgesImage);
 
-    uint8_t* edgesData = new uint8_t[W * H];
-    flattenArray(edgesData, edgesImage);
-    stbi_write_png("edges.png", W, H, 1, edgesData, W);
+    flattenArray(tempData, edgesImage);
+    stbi_write_png("edges.png", W, H, 1, tempData, W);
     
 
     // Uncomment for benchmarking
