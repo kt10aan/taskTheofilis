@@ -156,6 +156,7 @@ int convolution5x5(float window[5][5], float kernel[5][5]) {
 }
 
 void generateGaussKernel(float kernel[5][5]) {
+CTRACK;
 float sigma=1.0;
 int offset = 5 / 2;
 double sum = 0.0;
@@ -314,7 +315,7 @@ int main(int argc, char* argv[]) {
     
 
     // Uncomment for benchmarking
-    //ctrack::result_print();
+    ctrack::result_print();
 
 
     return 0;
