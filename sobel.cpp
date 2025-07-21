@@ -158,7 +158,7 @@ int convolution5x5(float window[5][5], float kernel[5][5]) {
 
 void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
     CTRACK;
-    float kernel[5][5]   int paddedImage[padW][padH];= {
+    float kernel[5][5] {
         {2.0f/159.0f, 4.0f/159.0f, 5.0f/159.0f, 4.0f/159.0f, 2.0f/159.0f},
         {4.0f/159.0f, 9.0f/159.0f, 12.0f/159.0f, 9.0f/159.0f, 4.0f/159.0f},
         {5.0f/159.0f, 12.0f/159.0f, 15.0f/159.0f, 12.0f/159.0f, 5.0f/159.0f},
