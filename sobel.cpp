@@ -36,6 +36,7 @@ int edgesImage[W][H];
 // Greyscale conversion based on luminosity
 void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image) {
     CTRACK;
+    #pragma omp parallel for collapse(2) schedule(static)
     for (int y = H - 1;  y>= 0; --y) {
         for (int x = 0; x < W; ++x) {
             int greyScaleIndex = (y * W + x);
@@ -73,15 +74,15 @@ void createPadding2Array(int gpad_image[gpadW][gpadH]) {
     for (int x=0; x < gpadW; ++x) {
         gpad_image[x][0] = 0;
         gpad_image[x][1] = 0;
-        gpad_image[x][gpadW-1] = 0;
-        gpad_image[x][gpadW-2] = 0;
+        gpad_image[x][gpadH-1] = 0;
+        gpad_image[x][gpadH-2] = 0;
     }
-        
+
     for (int y=0; y < gpadH; ++y) {
         gpad_image[0][y]=0;
         gpad_image[1][y]=0;
-        gpad_image[gpadH-1][y]=0;
-        gpad_image[gpadH-2][y]=0;
+        gpad_image[gpadW-1][y]=0;
+        gpad_image[gpadW-2][y]=0;
     }
 }
 
@@ -108,12 +109,12 @@ void createPadding1Array(int pad_image[padW][padH]) {
     // zero out 1 pixels at each side
     for (int x=0; x < padW; ++x) {
         pad_image[x][0] = 0;
-        pad_image[x][gpadW-1] = 0;
+        pad_image[x][gpadH-1] = 0;
     }
         
     for (int y=0; y < padH; ++y) {
         pad_image[0][y]=0;
-        pad_image[padH-1][y]=0;
+        pad_image[padW-1][y]=0;
     }
 }
 
@@ -186,15 +187,12 @@ void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
     float kernel[5][5];
     generateGaussKernel(kernel);
 
-    float window[5][5];
-    
-    // offsets is int(kernel dimension/2)
-    int offsetX = -2;
-    int offsetY = -2;
-
+    #pragma omp parallel for collapse(2) schedule(static)
     for (int i = 2; i < W - 2; ++i) {
         for (int j = 2; j < H -2 ; ++j) {
-            offsetX=-2;
+            float window[5][5];
+            int offsetX=-2;
+            int offsetY=-2;
             for (int x=0; x < 5; ++x) {
                 for (int y=0; y < 5 ; ++y) {
                     window[x][y] = gpad_image[i+offsetX][j+offsetY];
@@ -219,10 +217,11 @@ void sobel(int pad_image[padW][padH], int edges[W][H]) {
     // Kernel for both directions
     float kernelX[3][3] = {{-1, 0, 1},{-2, 0, 2},{-1, 0, 1}};
     float kernelY[3][3] = {{-1, -2, -1},{0, 0, 0},{1, 2, 1}};
-    float window[3][3];
 
+    #pragma omp parallel for collapse(2) schedule(static)
     for (int i = 1; i < padW - 1; ++i) {
         for (int j = 1; j < padH - 1; ++j) {
+            float window[3][3];
             float sqSum;
             // Fill the 3x3 window
             window[0][0] = pad_image[i-1][j-1];
