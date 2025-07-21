@@ -153,7 +153,7 @@ int convolution5x5(float window[5][5], float kernel[5][5]) {
 
 
 void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
-   float kernel[5][5] = {
+   float kernel[5][5]   int paddedImage[padW][padH];= {
         {2.0f/159.0f, 4.0f/159.0f, 5.0f/159.0f, 4.0f/159.0f, 2.0f/159.0f},
         {4.0f/159.0f, 9.0f/159.0f, 12.0f/159.0f, 9.0f/159.0f, 4.0f/159.0f},
         {5.0f/159.0f, 12.0f/159.0f, 15.0f/159.0f, 12.0f/159.0f, 5.0f/159.0f},
@@ -187,8 +187,10 @@ void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
 
 void sobel(int pad_image[padW][padH], int edges[W][H]) {
     //CTRACK;
+    // arrays for Gx and Gy
     int Gx[W][H];
     int Gy[W][H];
+
     // Kernel for both directions
     float kernelX[3][3] = {{-1, 0, 1},{-2, 0, 2},{-1, 0, 1}};
     float kernelY[3][3] = {{-1, -2, -1},{0, 0, 0},{1, 2, 1}};
@@ -253,7 +255,7 @@ int main(int argc, char* argv[]) {
     uint8_t* tempData = new uint8_t[W * H];
     
     convertToGreyscale(imageData, tempData);
-    stbi_write_png("greyscalearray.png", W, H, 1, tempData, W);
+
     // Unflatten array for ease and speed
     int greyscaleImage[W][H];
     unflattenDataArray(tempData, greyscaleImage);
@@ -276,12 +278,14 @@ int main(int argc, char* argv[]) {
 
     // Insert the gaussian blur image in it
     insertGaussBlurInPaddedArray(gaussImage, paddedImage);
-   // flattenArray(tempData, gaussImage);
-    //stbi_write_png("gauss.png", W, H, 1, tempData, W);
 
+    // Apply sobel operator
     sobel(paddedImage, edgesImage);
 
+    // Flatten edge image data
     flattenArray(tempData, edgesImage);
+
+    // Write the file
     stbi_write_png("edges.png", W, H, 1, tempData, W);
     
 
