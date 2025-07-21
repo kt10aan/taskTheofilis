@@ -213,12 +213,27 @@ int main(int argc, char* argv[]) {
     int greyscaleImage[W][H];
     unflattenDataArray(greyScaleData, greyscaleImage);
 
-    // Create an arary with a zero padding of 2
+    // Create an array with a zero padding of 2
     int gpaddedImage[gpadW][gpadH];
     createPadding2Array(gpaddedImage);
 
     // Insert the greyscale image in it
     insertGreyscaleInPaddedArray(greyscaleImage,gpaddedImage);
+
+    // Create an array to hold the gauss blur image
+    int gaussImage[W][H];
+
+    // Apply gaussian blur filter
+    gaussBlur(gpaddedImage, gaussImage);
+
+    // Create an array with a zero padding of 1
+    int paddedImage[padW][padH];
+    createPadding1Array(paddedImage);
+
+    // Insert the gaussian blur image in it
+    insertGaussBlurInPaddedArray(gaussImage, paddedImage);
+
+    
 
     // Uncomment for benchmarking
     //ctrack::result_print();
