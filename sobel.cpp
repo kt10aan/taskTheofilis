@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <unistd.h>
 #include <cmath>
+#include <vector>
 
 // needed forr the stb image load/write functions
 #define STB_IMAGE_IMPLEMENTATION
@@ -19,9 +20,13 @@ namespace fs = std::filesystem;
 const int H = 512;
 const int W = 768;
 
-// kernel size
-int pad = 2;
-const int kernel_dim=3;
+//padding +1 dimensions
+const int padH = 514;
+const int padW = 770;
+
+//padding+2 dimensions (gauss blur)
+const int gpadH = 516;
+const int gpadW = 772;
 
 // Greyscale conversion based on luminosity
 void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image) {
@@ -46,6 +51,60 @@ void unflattenDataArray(uint8_t* data_array, int image_array[W][H]) {
     }  
 }
 
+void createPadding1Array(int pad_image[padW][padH]){
+        for (int x=0; x < padW; ++x) {
+        
+            pad_image[x][0] = 0;
+            pad_image[x][gpadW-1] = 0;
+        }
+        
+        for (int y=0; y < padH; ++y) {
+            pad_image[0][y]=0;
+            pad_image[padH-1][y]=0;
+        }
+    }
+
+    void createPadding2Array(int pad_image[gpadW][gpadH]){
+        for (int x=0; x < gpadW; ++x) {
+        
+            pad_image[x][0] = 0;
+            pad_image[x][1] = 0;
+            pad_image[x][gpadW-1] = 0;
+            pad_image[x][gpadW-2] = 0;
+        }
+        
+        for (int y=0; y < gpadH; ++y) {
+            pad_image[0][y]=0;
+            pad_image[1][y]=0;
+            pad_image[gpadH-1][y]=0;
+            pad_image[gpadH-2][y]=0;
+        }
+    }
+
+void insertGaussBlurInPaddedArray(int gauss_image[W][H], int pad_image[padW][padH]){
+
+        //CTRACK;
+        for (int y=0; y < H; ++y) {
+     
+            for (int x=0;x<W;++x){
+
+            pad_image[x+1][y+1] = gauss_image[x][y];
+            }
+        }
+    }
+
+void insertGreyscaleInPaddedArray(int greyscale_image[W][H], int pad_image[gpadW][gpadH]){
+
+        //CTRACK;
+        for (int y=0; y < H; ++y) {
+     
+            for (int x=0;x<W;++x){
+
+            pad_image[x+2][y+2] = greyscale_image[x][y];
+            }
+        }
+    }
+
 int convolution3x3(float window[3][3], float kernel[3][3]) {
     int sum=0;
     for (int i = 0; i < 3 ; ++i){
@@ -66,6 +125,8 @@ int convolution5x5(float window[5][5], float kernel[5][5]) {
     //cout <<"TEST" <<endl;
     return sum;
 }
+
+
 void gaussBlur(int image[W][H], int image_gauss[W][H]) {
    float kernel[5][5] = {
         {2.0f/159.0f, 4.0f/159.0f, 5.0f/159.0f, 4.0f/159.0f, 2.0f/159.0f},
@@ -74,7 +135,10 @@ void gaussBlur(int image[W][H], int image_gauss[W][H]) {
         {4.0f/159.0f, 9.0f/159.0f, 12.0f/159.0f, 9.0f/159.0f, 4.0f/159.0f},
         {2.0f/159.0f, 4.0f/159.0f, 4.0f/159.0f, 4.0f/159.0f, 2.0f/159.0f}
     }; 
+
     float window[5][5];
+    
+    // offsets is int(kernel dimension/2)
     int offsetX = -2;
     int offsetY = -2;
 
@@ -84,37 +148,39 @@ void gaussBlur(int image[W][H], int image_gauss[W][H]) {
             for (int x=0; x < 5; ++x) {
                 for (int y=0; y < 5 ; ++y) {
                     window[x][y] = image[i+offsetX][j+offsetY];
-                    cout << to_string(x) << " " << to_string(y) << " " << to_string(offsetX) << " " << to_string(offsetY) << endl;
+                   // cout << to_string(x) << " " << to_string(y) << " " << to_string(offsetX) << " " << to_string(offsetY) << endl;
                     offsetY++;
                 }
                 offsetX++;
                 offsetY=-2;
-                cout << "TEST3" << endl;
             }
-            cout << to_string(i) << " " << to_string(j) << endl;
+            //cout << to_string(i) << " " << to_string(j) << endl;
             image_gauss[i][j] = convolution5x5(window,kernel);
         }
     }
- cout << "TEST2" << endl;
+
     //fill borders with the same value
-    // for (int i=0; i<H; ++i) {
-    //     image_gauss[i][0] = image[i][0];
-    //     image_gauss[i][1] = image[i][1];
-    //     image_gauss[i][H-2] = image[i][H-2];
-    //     image_gauss[i][H-1] = image[i][H-1];
-    // }
+    for (int i=0; i<H; ++i) {
+        image_gauss[i][0] = image[i][0];
+        image_gauss[i][1] = image[i][1];
+        image_gauss[i][H-2] = image[i][H-2];
+        image_gauss[i][H-1] = image[i][H-1];
+    }
     
-    // for (int j=0; j<W; ++j) {
-    //     image_gauss[0][j] = image[0][j];
-    //     image_gauss[1][j] = image[1][j];
-    //     image_gauss[W-1][j] = image[W-1][j];
-    //     image_gauss[W-2][j] = image[W-2][j];
-    // }
+    for (int j=0; j<W; ++j) {
+        image_gauss[0][j] = image[0][j];
+        image_gauss[1][j] = image[1][j];
+        image_gauss[W-1][j] = image[W-1][j];
+        image_gauss[W-2][j] = image[W-2][j];
+    }
 }
 
+
+
+    
 int main(int argc, char* argv[]) {
     string inputFile(argv[1]);
-
+    
     // Check for the presence of the file
     fstream f(inputFile);
         if (f.good()) {
@@ -135,14 +201,11 @@ int main(int argc, char* argv[]) {
     // Convert to greyscale
     uint8_t* greyScaleData = new uint8_t[W * H];
     convertToGreyscale(imageData, greyScaleData);
-
+    stbi_write_png("greyscalearray.png", W, H, 1, greyScaleData, W);
     // Unflatten array for ease and speed
     int greyscaleImage[W][H];
     unflattenDataArray(greyScaleData, greyscaleImage);
 
 
-    int gaussImage[W][H];
-    gaussBlur(greyscaleImage, gaussImage);
-    
     return 0;
 }
