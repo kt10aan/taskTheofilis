@@ -155,16 +155,34 @@ int convolution5x5(float window[5][5], float kernel[5][5]) {
     return sum;
 }
 
+void generateGaussKernel(float kernel[5][5]) {
+float sigma=1.0;
+int offset = 5 / 2;
+double sum = 0.0;
+        
+    // Generate 2D gaussian kernel kernel
+    for (int i = 0; i < 5; i++) {
+        for (int j = 0; j < 5; j++) {
+            int x = i - offset;
+            int y = j - offset;
+                double value = exp(-(x*x + y*y) / (2 * sigma * sigma)) / (2 * M_PI * sigma * sigma);
+                kernel[i][j] = value;
+                sum += value;
+            }
+        } 
+
+    // Normalize kernel
+    for (int i = 0; i < 5; i++) {
+        for (int j = 0; j < 5; j++) {
+            kernel[i][j] /= sum;
+        }
+    }
+}
 
 void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
     CTRACK;
-    float kernel[5][5] {
-        {2.0f/159.0f, 4.0f/159.0f, 5.0f/159.0f, 4.0f/159.0f, 2.0f/159.0f},
-        {4.0f/159.0f, 9.0f/159.0f, 12.0f/159.0f, 9.0f/159.0f, 4.0f/159.0f},
-        {5.0f/159.0f, 12.0f/159.0f, 15.0f/159.0f, 12.0f/159.0f, 5.0f/159.0f},
-        {4.0f/159.0f, 9.0f/159.0f, 12.0f/159.0f, 9.0f/159.0f, 4.0f/159.0f},
-        {2.0f/159.0f, 4.0f/159.0f, 4.0f/159.0f, 4.0f/159.0f, 2.0f/159.0f}
-    }; 
+    float kernel[5][5];
+    generateGaussKernel(kernel);
 
     float window[5][5];
     
