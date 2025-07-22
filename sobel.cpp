@@ -260,6 +260,50 @@ void flattenArray(uint8_t* image_data, int image[W][H]) {
         }
     }
 }
+
+void testSobelAllZeros(int pad_image[padW][padH], int edges_image[W][H]) {
+    cout << "Test Sobel with all zero inputs..." ;
+    for (int i = 0; i < padW; ++i) {
+        for (int j = 0; j < padH; ++j) {
+            pad_image[i][j] = 0;
+        }
+    }
+
+    sobel(pad_image,edges_image);
+    int zeroCounter = 0;
+    for (int i = 0; i < W; ++i) {
+        for (int j = 0; j < H; ++j) {
+            if (edges[i][j]==0) {
+                zeroCounter++;
+            }
+        }
+    }
+    if (zeroCounter==W*H) {
+        cout << "PASSED" << endl;
+    }
+    else {
+        cout << endl;
+    }
+}
+
+void testSobelUniform(int pad_image[padW][padH], int edges_image[w][H]) {
+    
+}
+
+void testSobelVertical(int pad_image[padW][padH], int edges_image[w][H]) {
+    
+}
+
+void testSobelHorizontal(int pad_image[padW][padH], int edges_image[w][H]) {
+    
+}
+
+void runTests(int pad_image[W][H], int edges_image[W][H]) {
+    testSobelAllZeros(pad_image, edges_image);
+    testSobelUniform(pad_image, edges_image);
+    testSobelVertical(pad_image, edges_image);
+    testSobelHorizontal(pad_image, edges_image);
+}
     
 int main(int argc, char* argv[]) {
     string inputPath(argv[1]);
