@@ -330,6 +330,7 @@ int main(int argc, char* argv[]) {
 
     // Write the file
     stbi_write_png(outputPath.c_str(), W, H, 1, tempData, W);
+    cout << "Output file written in: " << outputPath << endl;
 
     // Clear memory
     stbi_image_free(imageData);
