@@ -285,8 +285,10 @@ int main(int argc, char* argv[]) {
     string outputDirectory = p.remove_filename();
 
     // Create directory (non-destructive if directory exists)
-    fs::create_directory(outputDirectory.c_str());
-  
+    if (!outputDirectory.empty()) {
+        fs::create_directory(outputDirectory.c_str());
+    }
+    
     // Load the input file    
     int width, height, channels;
     uint8_t* imageData = stbi_load(inputFile.c_str(), &width, &height, &channels, 3);
@@ -295,6 +297,11 @@ int main(int argc, char* argv[]) {
         return -1;
     }
     
+    // cd to output directory
+    if (!outputDirectory.empty()) {
+        chdir(outputDirectory.c_str());
+    }
+
     // Convert to greyscale
     uint8_t* tempData = new uint8_t[W * H];
     convertToGreyscale(imageData, tempData);
@@ -327,9 +334,6 @@ int main(int argc, char* argv[]) {
 
     // Flatten edge image data
     flattenArray(tempData, edgesImage);
-
-    // cd to the output directory
-    chdir(outputDirectory.c_str());
 
     // Write the file
     stbi_write_png(filename.c_str(), W, H, 1, tempData, W);
