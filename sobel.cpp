@@ -283,7 +283,7 @@ int main(int argc, char* argv[]) {
     // Extract directory before filename
     string outputDirectory = pOut.remove_filename();
 
-    // Create directory (non-destructive if directory exists)
+    // If an output directory is given, create it (non-destructive if directory exists)
     if (!outputDirectory.empty()) {
         fs::create_directory(outputDirectory.c_str());
     }
