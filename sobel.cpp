@@ -263,43 +263,37 @@ void flattenArray(uint8_t* image_data, int image[W][H]) {
 }
     
 int main(int argc, char* argv[]) {
-    string inputFile(argv[1]);
+    string inputPath(argv[1]);
     string outputPath(argv[2]);
-    
-    // Check for the presence of the file
-    fstream f(inputFile);
+
+    // Check for the presence of the input file
+    fstream f(inputPath);
         if (f.good()) {
-            cout << "Input file: " << inputFile << endl;
+            cout << "Input file: " << inputPath << endl;
         }
         else {
             cout << "Input file not found" << endl;
         }
     
-    cout << "Output path: " << outputPath << endl;
+    cout << "Output file: " << outputPath << endl;
 
     // Process the output path
-    fs::path p = (outputPath.c_str());
+    fs::path pOut = (outputPath.c_str());
 
-    // Separate filename and directory
-    string filename = p.filename();
-    string outputDirectory = p.remove_filename();
+    // Extract directory before filename
+    string outputDirectory = pOut.remove_filename();
 
     // Create directory (non-destructive if directory exists)
     if (!outputDirectory.empty()) {
         fs::create_directory(outputDirectory.c_str());
     }
-    
+
     // Load the input file    
     int width, height, channels;
-    uint8_t* imageData = stbi_load(inputFile.c_str(), &width, &height, &channels, 3);
+    uint8_t* imageData = stbi_load(inputPath.c_str(), &width, &height, &channels, 3);
     if (imageData == nullptr) {
-        std::cerr << "Error loading image: " << inputFile << std::endl;
+        std::cerr << "Error loading image: " << inputPath << std::endl;
         return -1;
-    }
-    
-    // cd to output directory
-    if (!outputDirectory.empty()) {
-        chdir(outputDirectory.c_str());
     }
 
     // Convert to greyscale
@@ -336,7 +330,7 @@ int main(int argc, char* argv[]) {
     flattenArray(tempData, edgesImage);
 
     // Write the file
-    stbi_write_png(filename.c_str(), W, H, 1, tempData, W);
+    stbi_write_png(outputPath.c_str(), W, H, 1, tempData, W);
 
     // Clear memory
     stbi_image_free(imageData);
