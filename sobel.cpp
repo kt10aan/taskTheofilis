@@ -33,6 +33,9 @@ const int gpadW = 772;
 int paddedImage[padW][padH];
 int edgesImage[W][H];
 
+int testPadImage[padW][padH];
+int testEdgesImage[W][H];
+
 // Greyscale conversion based on luminosity
 void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image) {
     CTRACK;
@@ -273,7 +276,7 @@ void testSobelAllZeros(int pad_image[padW][padH], int edges_image[W][H]) {
     int zeroCounter = 0;
     for (int i = 0; i < W; ++i) {
         for (int j = 0; j < H; ++j) {
-            if (edges[i][j]==0) {
+            if (edges_image[i][j]==0) {
                 zeroCounter++;
             }
         }
@@ -286,19 +289,103 @@ void testSobelAllZeros(int pad_image[padW][padH], int edges_image[W][H]) {
     }
 }
 
-void testSobelUniform(int pad_image[padW][padH], int edges_image[w][H]) {
-    
+void testSobelUniform(int pad_image[padW][padH], int edges_image[W][H]) {
+    cout << "Test Sobel with uniform input..." ;
+    for (int i = 0; i < padW; ++i) {
+        for (int j = 0; j < padH; ++j) {
+            pad_image[i][j] = 150;
+        }
+    }
+
+    sobel(pad_image,edges_image);
+    int zeroCounter = 0;
+    for (int i = 0; i < W; ++i) {
+        for (int j = 0; j < H; ++j) {
+            if (edges_image[i][j]==0) {
+                zeroCounter++;
+            }
+        }
+    }
+    if (zeroCounter==W*H) {
+        cout << "PASSED" << endl;
+    }
+    else {
+        cout << endl;
+    }
 }
 
-void testSobelVertical(int pad_image[padW][padH], int edges_image[w][H]) {
+void testSobelVertical(int pad_image[padW][padH], int edges_image[W][H]) {
+    cout << "Test Sobel  for vertical edges..." ;
+    for (int i = 0; i < padW/2; ++i) {
+        for (int j = 0; j < padH; ++j) {
+            pad_image[i][j] = 0;
+        }
+    }
+    for (int i = padW/2; i < padW; ++i) {
+        for (int j = 0; j < padH; ++j) {
+            pad_image[i][j] = 255;
+        }
+    }
+
+    sobel(pad_image,edges_image);
     
+    int mid_col = H/2 - 1; // Adjust for 0-based indexing
+    bool edge_detected = false;
+    
+    for (int i = 0; i < W-1; ++i) {
+        if (edges_image[i][mid_col] > 0 ){
+            edge_detected = true;
+            break;
+        }
+    }
+    // (mid_col > 0 && edges_image[i][mid_col-1] > 0) ||
+    //         (mid_col < H-1 && edges_image[i][mid_col+1] > 0)) {
+    if (edge_detected) {
+        cout << "PASSED" << endl;
+    }
+    else {
+        cout << endl;
+    }
 }
 
-void testSobelHorizontal(int pad_image[padW][padH], int edges_image[w][H]) {
+void testSobelHorizontal(int pad_image[padW][padH], int edges_image[W][H]) {
+    cout << "Test Sobel  for horizontal edges..." ;
+    for (int i = 0; i < padW; ++i) {
+        for (int j = 0; j < padH/2; ++j) {
+            pad_image[i][j] = 0;
+        }
+
+        for (int j = padH/2; j < padH; ++j) {
+            pad_image[i][j] = 255;
+        }
+    }
+
+    sobel(pad_image,edges_image);
+    uint8_t* indata = new uint8_t[W * H];
+    flattenArray(indata,edges_image);
+    stbi_write_png("vertical.png", W, H, 1, indata, W);
     
+    bool edge_detection = false;
+
+    int mid_row = H/2 - 1;
+    bool edge_detected = false;
+    
+    for (int j = 0; j < W-1; ++j) {
+        if (edges_image[mid_row][j] > 0) {
+            edge_detected = true;
+            break;
+        }
+    }
+    
+    if (edge_detected) {
+        cout << "PASSED" << endl;
+    }
+    else {
+        cout << endl;
+    }
 }
 
-void runTests(int pad_image[W][H], int edges_image[W][H]) {
+void runTests(int pad_image[padW][padH], int edges_image[W][H]) {
     testSobelAllZeros(pad_image, edges_image);
     testSobelUniform(pad_image, edges_image);
     testSobelVertical(pad_image, edges_image);
@@ -330,6 +417,9 @@ int main(int argc, char* argv[]) {
     if (!outputDirectory.empty()) {
         fs::create_directory(outputDirectory.c_str());
     }
+
+    // Run the tests
+    runTests(testPadImage, testEdgesImage);
 
     // Load the input file    
     int width, height, channels;
