@@ -245,7 +245,6 @@ void sobel(int pad_image[padW][padH], int edges[W][H]) {
             Gy[i-1][j-1] = convolution3x3(window, kernelY);
             sqSum = Gx[i-1][j-1]*Gx[i-1][j-1] + Gy[i-1][j-1]*Gy[i-1][j-1];
             edges[i-1][j-1] = sqrt(sqSum);
-            
             //angle[i-1][j-1] = atan2(Gy[i-1][j-1],Gx[i-1][j-1]);
         }
     }
