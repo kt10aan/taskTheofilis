@@ -365,8 +365,6 @@ void testSobelVertical(int pad_image[padW][padH], int edges_image[W][H]) {
 
     sobel(pad_image,edges_image);
     uint8_t* indata = new uint8_t[W * H];
-    flattenArray(indata,edges_image);
-    stbi_write_png("vertical.png", W, H, 1, indata, W);
     
     bool edge_detection = false;
 
