@@ -259,7 +259,6 @@ void flattenArray(uint8_t* image_data, int image[H][W]) {
     int index=0;
     for (int x = 0; x < H; ++x) {
         for (int y = 0;  y < W; ++y) {
-            //int index = (y * W + x);
             index=(x*W+y);
             image_data[index]=image[x][y];
         }
