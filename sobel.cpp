@@ -332,7 +332,11 @@ void testSobelHorizontal(int pad_image[padH][padW], int edges_image[H][W]) {
     }
 
     sobel(pad_image,edges_image);
-    
+     uint8_t* indata = new uint8_t[W * H];
+    flattenArray(indata, edges_image);
+
+    // Write the file
+    stbi_write_png("horizontal.png", W, H, 1, indata, W);
     int mid_row = H/2 - 1;
     bool edge_detected = false;
     
@@ -366,13 +370,17 @@ void testSobelVertical(int pad_image[padH][padW], int edges_image[H][W]) {
 
     sobel(pad_image,edges_image);
     uint8_t* indata = new uint8_t[W * H];
+    flattenArray(indata, edges_image);
+
+    // Write the file
+    stbi_write_png("vertical.png", W, H, 1, indata, W);
     
     bool edge_detection = false;
 
-    int mid_col = H/2 - 1;
+    int mid_col = W/2 - 1;
     bool edge_detected = false;
     
-    for (int i = 0; i < W-1; ++i) {
+    for (int i = 0; i < H-1; ++i) {
         if (edges_image[i][mid_col] > 0) {
             edge_detected = true;
             break;
@@ -392,8 +400,8 @@ void runTests(int pad_image[padH][padW], int edges_image[H][W]) {
     cout << "Running tests..." << endl;
     testSobelAllZeros(pad_image, edges_image);
     testSobelUniform(pad_image, edges_image);
-    //testSobelVertical(pad_image, edges_image);
-    //testSobelHorizontal(pad_image, edges_image);
+    testSobelVertical(pad_image, edges_image);
+    testSobelHorizontal(pad_image, edges_image);
 }
     
 int main(int argc, char* argv[]) {
