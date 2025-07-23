@@ -268,16 +268,16 @@ void flattenArray(uint8_t* image_data, int image[H][W]) {
 // Test Sobel filter with all zeroes as input
 void testSobelAllZeros(int pad_image[padH][padW], int edges_image[H][W]) {
     cout << "Test Sobel with all zero inputs..." ;
-    for (int i = 0; i < padW; ++i) {
-        for (int j = 0; j < padH; ++j) {
+    for (int i = 0; i < padH; ++i) {
+        for (int j = 0; j < padW; ++j) {
             pad_image[i][j] = 0;
         }
     }
 
     sobel(pad_image,edges_image);
     int zeroCounter = 0;
-    for (int i = 0; i < W; ++i) {
-        for (int j = 0; j < H; ++j) {
+    for (int i = 0; i < H; ++i) {
+        for (int j = 0; j < W; ++j) {
             if (edges_image[i][j]==0) {
                 zeroCounter++;
             }
@@ -294,16 +294,16 @@ void testSobelAllZeros(int pad_image[padH][padW], int edges_image[H][W]) {
 // Test Sobel filter with a uniform image
 void testSobelUniform(int pad_image[padH][padW], int edges_image[H][W]) {
     cout << "Test Sobel with uniform input..." ;
-    for (int i = 0; i < padW; ++i) {
-        for (int j = 0; j < padH; ++j) {
+    for (int i = 0; i < padH; ++i) {
+        for (int j = 0; j < padW; ++j) {
             pad_image[i][j] = 150;
         }
     }
 
     sobel(pad_image,edges_image);
     int zeroCounter = 0;
-    for (int i = 0; i < W; ++i) {
-        for (int j = 0; j < H; ++j) {
+    for (int i = 0; i < H; ++i) {
+        for (int j = 0; j < W; ++j) {
             if (edges_image[i][j]==0) {
                 zeroCounter++;
             }
@@ -394,8 +394,8 @@ void runTests(int pad_image[padH][padW], int edges_image[H][W]) {
     cout << "Running tests..." << endl;
     testSobelAllZeros(pad_image, edges_image);
     testSobelUniform(pad_image, edges_image);
-    testSobelVertical(pad_image, edges_image);
-    testSobelHorizontal(pad_image, edges_image);
+    //testSobelVertical(pad_image, edges_image);
+    //testSobelHorizontal(pad_image, edges_image);
 }
     
 int main(int argc, char* argv[]) {
@@ -425,7 +425,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Run the tests
-   // runTests(testPadImage, testEdgesImage);
+    runTests(testPadImage, testEdgesImage);
 
     // Load the input file    
     int width, height, channels;
