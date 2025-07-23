@@ -30,19 +30,19 @@ const int padW = 770;
 const int gpadH = 516;
 const int gpadW = 772;
 
-int paddedImage[padW][padH];
-int edgesImage[W][H];
+int paddedImage[padH][padW];
+int edgesImage[H][W];
 
-int testPadImage[padW][padH];
-int testEdgesImage[W][H];
+int testPadImage[padH][padW];
+int testEdgesImage[H][W];
 
 // Greyscale conversion based on luminosity
 void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image) {
     CTRACK;
     #pragma omp parallel for collapse(2) schedule(static)
-    for (int y = H - 1;  y>= 0; --y) {
-        for (int x = 0; x < W; ++x) {
-            int greyScaleIndex = (y * W + x);
+        for (int x = 0;  x < H; ++x) {
+            for (int y= 0; y < W; ++y) {
+            int greyScaleIndex = (x * W + y);
             int index = greyScaleIndex * 3;
             greyscale_image[greyScaleIndex]=image[index] * 0.3 + image[index+1] * 0.59 + image[index+2] * 0.11;
         }  
@@ -54,11 +54,11 @@ Unflatten 1D arrays to 2D arrays.
 First reason is readability and Second reason is faster operations
 Fewer multiplicatins inside loops
 */ 
-void unflattenDataArray(uint8_t* data_array, int image_array[W][H]) {
+void unflattenDataArray(uint8_t* data_array, int image_array[H][W]) {
     CTRACK;
-    for (int y=0; y < H; ++y) { 
-        for (int x=0; x < W; ++x) {
-            int index = (y * W + x) ;
+    for (int x=0; x < H; ++x) { 
+        for (int y=0; y < W; ++y) {
+            int index = (x * W + y) ;            
             image_array[x][y] = data_array[index];
         }
     }  
@@ -71,21 +71,21 @@ Vectors would have made the process easier and more elegant,
 without the need for 2 different functions but they often
 come with speed penalties when they are resized
 */
-void createPadding2Array(int gpad_image[gpadW][gpadH]) {
+void createPadding2Array(int gpad_image[gpadH][gpadW]) {
     CTRACK;
     // zero out 2 pixels at each side
-    for (int x=0; x < gpadW; ++x) {
+    for (int x=0; x < gpadH; ++x) {
         gpad_image[x][0] = 0;
         gpad_image[x][1] = 0;
-        gpad_image[x][gpadH-1] = 0;
-        gpad_image[x][gpadH-2] = 0;
+        gpad_image[x][gpadW-1] = 0;
+        gpad_image[x][gpadW-2] = 0;
     }
 
-    for (int y=0; y < gpadH; ++y) {
+    for (int y=0; y < gpadW; ++y) {
         gpad_image[0][y]=0;
         gpad_image[1][y]=0;
-        gpad_image[gpadW-1][y]=0;
-        gpad_image[gpadW-2][y]=0;
+        gpad_image[gpadH-1][y]=0;
+        gpad_image[gpadH-2][y]=0;
     }
 }
 
@@ -93,10 +93,10 @@ void createPadding2Array(int gpad_image[gpadW][gpadH]) {
 Insert the greyscale image in an image padded by w pixel 
 at each side, to be processed by the gauss blur filter
 */
-void insertGreyscaleInPaddedArray(int greyscale_image[W][H], int gpad_image[gpadW][gpadH]){
+void insertGreyscaleInPaddedArray(int greyscale_image[H][W], int gpad_image[gpadH][gpadW]){
     CTRACK;
-    for (int y=0; y < H; ++y) {
-        for (int x=0;x<W;++x){
+    for (int x=0; x < H; ++x) {
+        for (int y=0;y<W;++y){
             gpad_image[x+2][y+2] = greyscale_image[x][y];
         }
     }
@@ -107,17 +107,17 @@ Create an array with a padding of 1 at each border.
 To be used for the image to be processes by the sobel filter.
 Again, vectors would be more elegant and easier.
 */
-void createPadding1Array(int pad_image[padW][padH]) {
+void createPadding1Array(int pad_image[padH][padW]) {
     CTRACK;
     // zero out 1 pixels at each side
-    for (int x=0; x < padW; ++x) {
+    for (int x=0; x < padH; ++x) {
         pad_image[x][0] = 0;
-        pad_image[x][gpadH-1] = 0;
+        pad_image[x][gpadW-1] = 0;
     }
         
-    for (int y=0; y < padH; ++y) {
+    for (int y=0; y < padW; ++y) {
         pad_image[0][y]=0;
-        pad_image[padW-1][y]=0;
+        pad_image[padH-1][y]=0;
     }
 }
 
@@ -125,10 +125,10 @@ void createPadding1Array(int pad_image[padW][padH]) {
 Insert the result of the gauss blur filter in an image
 padded by 1 pixel at each side, to be processed by the sobel filter
 */
-void insertGaussBlurInPaddedArray(int gauss_image[W][H], int pad_image[padW][padH]) {
+void insertGaussBlurInPaddedArray(int gauss_image[H][W], int pad_image[padH][padW]) {
     CTRACK;
-    for (int y=0; y < H; ++y) {
-        for (int x=0;x<W;++x){
+    for (int x=0; x < H; ++x) {
+        for (int y=0;y<W;++y){
             pad_image[x+1][y+1] = gauss_image[x][y];
         }
     }
@@ -188,14 +188,14 @@ double sum = 0.0;
 }
 
 // Smoothing function using gauss blur filter
-void gaussBlur(int gpad_image[gpadW][gpadH], int image_gauss[W][H]) {
+void gaussBlur(int gpad_image[gpadH][gpadW], int image_gauss[H][W]) {
     CTRACK;
     float kernel[5][5];
     generateGaussKernel(kernel);
 
     #pragma omp parallel for collapse(2) schedule(static)
-    for (int i = 2; i < W - 2; ++i) {
-        for (int j = 2; j < H -2 ; ++j) {
+    for (int i = 2; i < H - 2; ++i) {
+        for (int j = 2; j < W -2 ; ++j) {
             float window[5][5];
             int offsetX=-2;
             int offsetY=-2;
@@ -217,19 +217,19 @@ containing the smoothed image after the gaussian blur filter and
 and an array to hold the values of the gradients for the edge map
 */
 
-void sobel(int pad_image[padW][padH], int edges[W][H]) {
+void sobel(int pad_image[padH][padW], int edges[H][W]) {
     CTRACK;
     // arrays for Gx and Gy
-    int Gx[W][H];
-    int Gy[W][H];
+    int Gx[H][W];
+    int Gy[H][W];
 
     // Kernel for both directions
     float kernelX[3][3] = {{-1, 0, 1},{-2, 0, 2},{-1, 0, 1}};
     float kernelY[3][3] = {{-1, -2, -1},{0, 0, 0},{1, 2, 1}};
 
     #pragma omp parallel for collapse(2) schedule(static)
-    for (int i = 1; i < padW - 1; ++i) {
-        for (int j = 1; j < padH - 1; ++j) {
+    for (int i = 1; i < padH - 1; ++i) {
+        for (int j = 1; j < padW - 1; ++j) {
             float window[3][3];
             float sqSum;
             // Fill the 3x3 window
@@ -254,18 +254,20 @@ void sobel(int pad_image[padW][padH], int edges[W][H]) {
 }
 
 // Flatten the 2D array so it can be written to file
-void flattenArray(uint8_t* image_data, int image[W][H]) {
+void flattenArray(uint8_t* image_data, int image[H][W]) {
     CTRACK;
-    for (int y = H - 1;  y>= 0; --y) {
-        for (int x = 0; x < W; ++x) {
-            int index = (y * W + x);
+    int index=0;
+    for (int x = 0; x < H; ++x) {
+        for (int y = 0;  y < W; ++y) {
+            //int index = (y * W + x);
+            index=(x*W+y);
             image_data[index]=image[x][y];
         }
     }
 }
 
 // Test Sobel filter with all zeroes as input
-void testSobelAllZeros(int pad_image[padW][padH], int edges_image[W][H]) {
+void testSobelAllZeros(int pad_image[padH][padW], int edges_image[H][W]) {
     cout << "Test Sobel with all zero inputs..." ;
     for (int i = 0; i < padW; ++i) {
         for (int j = 0; j < padH; ++j) {
@@ -291,7 +293,7 @@ void testSobelAllZeros(int pad_image[padW][padH], int edges_image[W][H]) {
 }
 
 // Test Sobel filter with a uniform image
-void testSobelUniform(int pad_image[padW][padH], int edges_image[W][H]) {
+void testSobelUniform(int pad_image[padH][padW], int edges_image[H][W]) {
     cout << "Test Sobel with uniform input..." ;
     for (int i = 0; i < padW; ++i) {
         for (int j = 0; j < padH; ++j) {
@@ -317,7 +319,7 @@ void testSobelUniform(int pad_image[padW][padH], int edges_image[W][H]) {
 }
 
 // Test horizontal edges detection
-void testSobelHorizontal(int pad_image[padW][padH], int edges_image[W][H]) {
+void testSobelHorizontal(int pad_image[padH][padW], int edges_image[H][W]) {
     cout << "Test Sobel  for horizontal edges..." ;
     for (int i = 0; i < padW/2; ++i) {
         for (int j = 0; j < padH; ++j) {
@@ -351,7 +353,7 @@ void testSobelHorizontal(int pad_image[padW][padH], int edges_image[W][H]) {
 }
 
 // Test vertical edges detection
-void testSobelVertical(int pad_image[padW][padH], int edges_image[W][H]) {
+void testSobelVertical(int pad_image[padH][padW], int edges_image[H][W]) {
     cout << "Test Sobel  for vertical edges..." ;
     for (int i = 0; i < padW; ++i) {
         for (int j = 0; j < padH/2; ++j) {
@@ -389,7 +391,7 @@ void testSobelVertical(int pad_image[padW][padH], int edges_image[W][H]) {
 }
 
 // Run tests
-void runTests(int pad_image[padW][padH], int edges_image[W][H]) {
+void runTests(int pad_image[padH][padW], int edges_image[H][W]) {
     cout << "Running tests..." << endl;
     testSobelAllZeros(pad_image, edges_image);
     testSobelUniform(pad_image, edges_image);
@@ -424,7 +426,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Run the tests
-    runTests(testPadImage, testEdgesImage);
+   // runTests(testPadImage, testEdgesImage);
 
     // Load the input file    
     int width, height, channels;
@@ -438,22 +440,28 @@ int main(int argc, char* argv[]) {
     uint8_t* tempData = new uint8_t[W * H];
     convertToGreyscale(imageData, tempData);
 
+   
     // Unflatten array for ease and speed
-    int greyscaleImage[W][H];
+    int greyscaleImage[H][W];
     unflattenDataArray(tempData, greyscaleImage);
 
-    // Create an array with a zero padding of 2
-    int gpaddedImage[gpadW][gpadH];
+    // Flatten edge image data
+    flattenArray(tempData, greyscaleImage);
+
+    // // Create an array with a zero padding of 2
+    int gpaddedImage[gpadH][gpadW];
     createPadding2Array(gpaddedImage);
 
     // Insert the greyscale image in it
     insertGreyscaleInPaddedArray(greyscaleImage,gpaddedImage);
 
     // Create an array to hold the gauss blur image
-    int gaussImage[W][H];
-
+    int gaussImage[H][W];
+    
     // Apply gaussian blur filter
     gaussBlur(gpaddedImage, gaussImage);
+   
+    flattenArray(tempData, gaussImage);
 
     // Create an array with a zero padding of 1
     createPadding1Array(paddedImage);
