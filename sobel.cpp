@@ -18,31 +18,13 @@
 using namespace std;
 namespace fs = std::filesystem;
 
-// Image dimensions
-const int H = 512;
-const int W = 768;
-
-//padding +1 dimensions
-const int padH = 514;
-const int padW = 770;
-
-//padding+2 dimensions (gauss blur)
-const int gpadH = 516;
-const int gpadW = 772;
-
-int paddedImage[padH][padW];
-int edgesImage[H][W];
-
-int testPadImage[padH][padW];
-int testEdgesImage[H][W];
-
 // Greyscale conversion based on luminosity
-void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image) {
+void convertToGreyscale(uint8_t* image, uint8_t* greyscale_image, int height, int width) {
     CTRACK;
     #pragma omp parallel for collapse(2) schedule(static)
-        for (int x = 0;  x < H; ++x) {
-            for (int y= 0; y < W; ++y) {
-            int greyScaleIndex = (x * W + y);
+        for (int x = 0;  x < height; ++x) {
+            for (int y= 0; y < width; ++y) {
+            int greyScaleIndex = (x * width + y);
             int index = greyScaleIndex * 3;
             greyscale_image[greyScaleIndex]=image[index] * 0.3 + image[index+1] * 0.59 + image[index+2] * 0.11;
         }  
@@ -68,97 +50,41 @@ void unflattenArrayToVector(uint8_t* data_array, vector<vector<int>> &image_vect
 
 void padImage(vector<vector<int>> &image_vector, int padding) {
     int old_rows = image_vector.size();
-    int old_columns = image_vector.size();
-
+    int old_columns = image_vector[0].size();
+cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
     vector<vector<int>> original = image_vector;
 
     int new_rows = old_rows + padding * 2;
     int new_columns = old_columns + padding * 2;
-    image_vector.resize(new_rows, vector<int>(new_columns, 0));
+    image_vector.assign(new_rows, vector<int>(new_columns, 0));
 
     for (int i = 0; i < old_rows; ++i) {
         for (int j = 0; j < old_columns; ++j) {
-            image_vector[i+2][j+2] = original[i][j];
+            image_vector[i+padding][j+padding] = original[i][j];
         }
     }
+    cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
 }
-/*
-Create a an array with a padding of 2 at each border.
-To be used for the image to be processes by the gauss blur filter.
-Vectors would have made the process easier and more elegant,
-without the need for 2 different functions but they often
-come with speed penalties when they are resized
-*/
-// void createPadding2Array(int gpad_image[gpadH][gpadW]) {
-//     CTRACK;
-//     // zero out 2 pixels at each side
-//     for (int x=0; x < gpadH; ++x) {
-//         gpad_image[x][0] = 0;
-//         gpad_image[x][1] = 0;
-//         gpad_image[x][gpadW-1] = 0;
-//         gpad_image[x][gpadW-2] = 0;
-//     }
 
-//     for (int y=0; y < gpadW; ++y) {
-//         gpad_image[0][y]=0;
-//         gpad_image[1][y]=0;
-//         gpad_image[gpadH-1][y]=0;
-//         gpad_image[gpadH-2][y]=0;
-//     }
-// }
+void dePadImage(vector<vector<int>> &image_vector, int padding) {
+    int old_rows = image_vector.size();
+    int old_columns = image_vector[0].size();
+    cout << to_string(old_rows) << " " << to_string(old_columns) << endl;
+    vector<vector<int>> original = image_vector;
 
-// /*
-// Insert the greyscale image in an image padded by w pixel 
-// at each side, to be processed by the gauss blur filter
-// */
-// void insertGreyscaleInPaddedArray(int greyscale_image[H][W], int gpad_image[gpadH][gpadW]){
-//     CTRACK;
-//     for (int x=0; x < H; ++x) {
-//         for (int y=0;y<W;++y){
-//             gpad_image[x+2][y+2] = greyscale_image[x][y];
-//         }
-//     }
-// }
+    int new_rows = old_rows + padding * 2;
+    int new_columns = old_columns + padding * 2;
+    image_vector.assign(new_rows, vector<int>(new_columns, 0));
 
-// /*
-// Create an array with a padding of 1 at each border.
-// To be used for the image to be processes by the sobel filter.
-// Again, vectors would be more elegant and easier.
-// */
-// void createPadding1Array(int pad_image[padH][padW]) {
-//     CTRACK;
-//     // zero out 1 pixels at each side
-//     for (int x=0; x < padH; ++x) {
-//         pad_image[x][0] = 0;
-//         pad_image[x][gpadW-1] = 0;
-//     }
-        
-//     for (int y=0; y < padW; ++y) {
-//         pad_image[0][y]=0;
-//         pad_image[padH-1][y]=0;
-//     }
-// }
+    for (int i = 0; i < new_rows; ++i) {
+        for (int j = 0; j < new_columns; ++j) {
+            image_vector[i][j] = original[i+1][j+1];
+        }
+    }
+    cout << to_string(new_rows) << " " << to_string(new_columns) << endl;
+}
 
-// /*
-// Insert the result of the gauss blur filter in an image
-// padded by 1 pixel at each side, to be processed by the sobel filter
-// */
-// void insertGaussBlurInPaddedArray(int gauss_image[H][W], int pad_image[padH][padW]) {
-//     CTRACK;
-//     for (int x=0; x < H; ++x) {
-//         for (int y=0;y<W;++y){
-//             pad_image[x+1][y+1] = gauss_image[x][y];
-//         }
-//     }
-// }
-
-// /*
-// Convolution functions for 3x3 and 5x5 kernels.
-// Again,vectors wold be more elegant and easier without the 
-// need for 2 different functions
-// */
-
-int convolution(vector<vector<float>> window, vector<vector<float>> kernel, int kernel_dimension) {
+int convolution(vector<vector<float>> &window, vector<vector<float>> &kernel, int kernel_dimension) {
     int sum = 0;
     for (int i = 0; i < kernel_dimension; ++i) {
         for (int j = 0; j < kernel_dimension; ++j) {
@@ -168,28 +94,6 @@ int convolution(vector<vector<float>> window, vector<vector<float>> kernel, int 
     return sum;
 
 }
-
-// int convolution3x3(float window[3][3], float kernel[3][3]) {
-//     CTRACK;
-//     int sum=0;
-//     for (int i = 0; i < 3 ; ++i){
-//         for (int j=0; j < 3 ; ++j){
-//             sum  += window[i][j] * kernel[i][j];
-//         }
-//     }
-//     return sum;
-// }
-
-// int convolution5x5(float window[5][5], float kernel[5][5]) {
-//     CTRACK;
-//     int sum=0;
-//     for (int i = 0; i < 5 ; ++i){
-//         for (int j=0; j < 5 ; ++j){
-//             sum  += window[i][j] * kernel[i][j];
-//         }
-//     }
-//     return sum;
-// }
 
 void generateGaussKernel(vector<vector<float>> &kernel, int dimension) {
     float sigma = 1.0;
@@ -219,13 +123,14 @@ void generateGaussKernel(vector<vector<float>> &kernel, int dimension) {
 void gaussBlur(vector<vector<int>> &image_gauss, int dimension) {
     CTRACK;
     vector<vector<float>> kernel (dimension, vector<float> (dimension, 0));
-    generateGaussKernel(kernel, 5);
+    generateGaussKernel(kernel, dimension);
     int range_minus_two = image_gauss[0].size() - 2;
-
-    #pragma omp parallel for collapse(2) schedule(static)
+    vector<vector<float>> window (dimension,vector<float> (dimension, 0));
+    cout << to_string(image_gauss.size()) << " "<< to_string(image_gauss[0].size()) <<endl;
+    //#pragma omp parallel for schedule(static)
     for (int i = 2; i < image_gauss.size()-2; ++i) {
+        // vector<vector<float>> window (dimension,vector<float> (dimension, 0));
         for (int j = 2; j < range_minus_two; ++j) {
-            vector<vector<float>> window (dimension,vector<float> (dimension, 0));
             int offsetX=-2;
             int offsetY=-2;
             for (int x=0; x < dimension; ++x) {
@@ -236,7 +141,8 @@ void gaussBlur(vector<vector<int>> &image_gauss, int dimension) {
                 offsetX++;
                 offsetY=-2;
             }
-            image_gauss[i][j] = convolution(window,kernel,3);
+            image_gauss[i][j] = convolution(window,kernel,dimension);
+                    // cout << to_string(i) << " " << to_string(j) << " " << image_gauss[i][j] << endl;
         }
     }
 }
@@ -248,20 +154,20 @@ void gaussBlur(vector<vector<int>> &image_gauss, int dimension) {
 
 void sobel(vector<vector<int>> &image_vector, vector<vector<int>> &edges_vector) {
     CTRACK;
-    int size_no_pad = image_vector.size()-2;
-    int range_minus_one = image_vector[0].size() - 1;
-    
+    int h = image_vector.size()-2;
+    int w = image_vector[0].size() - 2;
+    cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
     // arrays for Gx and Gy
-    int Gx[size_no_pad][size_no_pad];
-    int Gy[size_no_pad][size_no_pad];
+    int Gx[h][w];
+    int Gy[h][w];
 
     // Kernel for both directions
-    float kernelX[3][3] = {{-1, 0, 1},{-2, 0, 2},{-1, 0, 1}};
-    float kernelY[3][3] = {{-1, -2, -1},{0, 0, 0},{1, 2, 1}};
+    vector<vector<float>> kernelX {{-1, 0, 1},{-2, 0, 2},{-1, 0, 1}};
+    vector<vector<float>> kernelY {{-1, -2, -1},{0, 0, 0},{1, 2, 1}};
 
     #pragma omp parallel for collapse(2) schedule(static)
-    for (int i = 1; i < image_vector.size() - 1; ++i) {
-        for (int j = 1; j < range_minus_one; ++j) {
+    for (int i = 1; i < h + 1; ++i) {
+        for (int j = 1; j < w+1; ++j) {
             vector<vector<float>> window(3, vector<float> (3, 0.0));
             float sqSum;
             // Fill the 3x3 window
@@ -280,9 +186,11 @@ void sobel(vector<vector<int>> &image_vector, vector<vector<int>> &edges_vector)
             Gy[i-1][j-1] = convolution(window, kernelY, 3);
             sqSum = Gx[i-1][j-1]*Gx[i-1][j-1] + Gy[i-1][j-1]*Gy[i-1][j-1];
             edges_vector[i-1][j-1] = sqrt(sqSum);
+            //cout << to_string(i-1) << " "<< to_string(j-1) <<endl;
             //angle[i-1][j-1] = atan2(Gy[i-1][j-1],Gx[i-1][j-1]);
         }
     }
+    cout << to_string(edges_vector.size()) << " "<< to_string(edges_vector[0].size()) <<endl;
 }
 
 // // Flatten the 2D array so it can be written to file
@@ -293,7 +201,7 @@ void flattenVectorToArray(uint8_t* image_data, vector<vector<int>> &image_vector
         for (int y=0; y < column_num; ++y) {
             int index = (x * column_num + y) ;            
             image_data[index]=image_vector[x][y];
-            cout << to_string(x) << " " << to_string(y) << " " << image_vector[x][y] << endl;
+            //cout << to_string(x) << " " << to_string(y) << " " << image_vector[x][y] << endl;
         }
     }  
 }
@@ -466,62 +374,39 @@ int main(int argc, char* argv[]) {
     }
 
     // Convert to greyscale
-    uint8_t* tempData = new uint8_t[W * H];
-    convertToGreyscale(imageData, tempData);
+    uint8_t* tempData = new uint8_t[width * height];
+    convertToGreyscale(imageData, tempData, height, width);
 
    
     // Unflatten array for ease and speed
     vector<vector<int>> imageVector(height, vector<int> (width, 0));
     unflattenArrayToVector(tempData, imageVector);
+uint8_t* pad2Data = new uint8_t[(width+4) * (height+4)];
+uint8_t* pad1Data = new uint8_t[(width+2) * (height+2)];
 
     padImage(imageVector,2);
 
-    gaussBlur(imageVector, 5);
 
-    padImage(imageVector, -1);
+   gaussBlur(imageVector, 5);
+  
 
+    cout << "TEST" << endl;
+    dePadImage(imageVector, -1);
+flattenVectorToArray(pad1Data, imageVector);
+    stbi_write_png("test2.png", width+2, height+2, 1, pad1Data, width+2);
     vector<vector<int>> edgesVector(height, vector<int> (width, 0));
 
+    sobel(imageVector,edgesVector);
     // Flatten edge image data
     flattenVectorToArray(tempData, edgesVector);
-    stbi_write_png(outputPath.c_str(), W, H, 1, tempData, W);
-    // // Create an array with a zero padding of 2
-    // int gpaddedImage[gpadH][gpadW];
-    // createPadding2Array(gpaddedImage);
-
-    // // Insert the greyscale image in it
-    // insertGreyscaleInPaddedArray(greyscaleImage,gpaddedImage);
-
-    // // Create an array to hold the gauss blur image
-    // int gaussImage[H][W];
-    
-    // // Apply gaussian blur filter
-    // gaussBlur(gpaddedImage, gaussImage);
-   
-    // flattenArray(tempData, gaussImage);
-
-    // // Create an array with a zero padding of 1
-    // createPadding1Array(paddedImage);
-
-    // // Insert the gaussian blur image in it
-    // insertGaussBlurInPaddedArray(gaussImage, paddedImage);
-
-    // // Apply sobel operator
-    // sobel(paddedImage, edgesImage);
-
-    // // Flatten edge image data
-    // flattenArray(tempData, edgesImage);
-
-    // // Write the file
-    // stbi_write_png(outputPath.c_str(), W, H, 1, tempData, W);
-    // cout << "Output file written in: " << outputPath << endl;
-
+    stbi_write_png(outputPath.c_str(), width, height, 1, tempData, width);
+ 
     // // Clear memory
-    // stbi_image_free(imageData);
-    // delete[] tempData;
+    stbi_image_free(imageData);
+    delete[] tempData;
 
     // Uncomment for benchmarking
-    //ctrack::result_print();
+    ctrack::result_print();
 
     return 0;
 }
