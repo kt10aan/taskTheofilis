@@ -49,6 +49,7 @@ void unflattenArrayToVector(uint8_t* data_array, vector<vector<int>> &image_vect
 }
 
 void padImage(vector<vector<int>> &image_vector, int padding) {
+    CTRACK;
     int old_rows = image_vector.size();
     int old_columns = image_vector[0].size();
 cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
@@ -67,6 +68,7 @@ cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()
 }
 
 void dePadImage(vector<vector<int>> &image_vector, int padding) {
+    CTRACK;
     int old_rows = image_vector.size();
     int old_columns = image_vector[0].size();
     cout << to_string(old_rows) << " " << to_string(old_columns) << endl;
@@ -85,6 +87,7 @@ void dePadImage(vector<vector<int>> &image_vector, int padding) {
 }
 
 int convolution(vector<vector<float>> &window, vector<vector<float>> &kernel, int kernel_dimension) {
+    CTRACK;
     int sum = 0;
     for (int i = 0; i < kernel_dimension; ++i) {
         for (int j = 0; j < kernel_dimension; ++j) {
@@ -96,6 +99,7 @@ int convolution(vector<vector<float>> &window, vector<vector<float>> &kernel, in
 }
 
 void generateGaussKernel(vector<vector<float>> &kernel, int dimension) {
+    CTRACK;
     float sigma = 1.0;
     int offset = dimension/2;
     double sum = 0.0;
