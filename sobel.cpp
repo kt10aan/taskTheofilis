@@ -194,7 +194,7 @@ void sobel(vector<vector<int>> &image_vector, vector<vector<int>> &edges_vector)
             //angle[i-1][j-1] = atan2(Gy[i-1][j-1],Gx[i-1][j-1]);
         }
     }
-    cout << to_string(edges_vector.size()) << " "<< to_string(edges_vector[0].size()) <<endl;
+    //cout << to_string(edges_vector.size()) << " "<< to_string(edges_vector[0].size()) <<endl;
 }
 
 // // Flatten the 2D array so it can be written to file
@@ -385,19 +385,13 @@ int main(int argc, char* argv[]) {
     // Unflatten array for ease and speed
     vector<vector<int>> imageVector(height, vector<int> (width, 0));
     unflattenArrayToVector(tempData, imageVector);
-uint8_t* pad2Data = new uint8_t[(width+4) * (height+4)];
-uint8_t* pad1Data = new uint8_t[(width+2) * (height+2)];
 
     padImage(imageVector,2);
 
-
-   gaussBlur(imageVector, 5);
+    gaussBlur(imageVector, 5);
   
-
-    cout << "TEST" << endl;
     dePadImage(imageVector, -1);
-flattenVectorToArray(pad1Data, imageVector);
-    stbi_write_png("test2.png", width+2, height+2, 1, pad1Data, width+2);
+
     vector<vector<int>> edgesVector(height, vector<int> (width, 0));
 
     sobel(imageVector,edgesVector);
