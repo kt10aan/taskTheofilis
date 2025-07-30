@@ -146,7 +146,7 @@ void gaussBlur(vector<vector<int>> &image_gauss, int dimension) {
                 offsetY=-2;
             }
             image_gauss[i][j] = convolution(window,kernel,dimension);
-                    // cout << to_string(i) << " " << to_string(j) << " " << image_gauss[i][j] << endl;
+            // cout << to_string(i) << " " << to_string(j) << " " << image_gauss[i][j] << endl;
         }
     }
 }
