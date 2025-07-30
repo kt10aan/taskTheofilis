@@ -52,7 +52,7 @@ void padImage(vector<vector<int>> &image_vector, int padding) {
     CTRACK;
     int old_rows = image_vector.size();
     int old_columns = image_vector[0].size();
-cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
+    //cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
     vector<vector<int>> original = image_vector;
 
     int new_rows = old_rows + padding * 2;
@@ -64,14 +64,14 @@ cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()
             image_vector[i+padding][j+padding] = original[i][j];
         }
     }
-    cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
+    //cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
 }
 
 void dePadImage(vector<vector<int>> &image_vector, int padding) {
     CTRACK;
     int old_rows = image_vector.size();
     int old_columns = image_vector[0].size();
-    cout << to_string(old_rows) << " " << to_string(old_columns) << endl;
+    //cout << to_string(old_rows) << " " << to_string(old_columns) << endl;
     vector<vector<int>> original = image_vector;
 
     int new_rows = old_rows + padding * 2;
@@ -83,7 +83,7 @@ void dePadImage(vector<vector<int>> &image_vector, int padding) {
             image_vector[i][j] = original[i+1][j+1];
         }
     }
-    cout << to_string(new_rows) << " " << to_string(new_columns) << endl;
+    //cout << to_string(new_rows) << " " << to_string(new_columns) << endl;
 }
 
 int convolution(vector<vector<float>> &window, vector<vector<float>> &kernel, int kernel_dimension) {
@@ -130,7 +130,7 @@ void gaussBlur(vector<vector<int>> &image_gauss, int dimension) {
     generateGaussKernel(kernel, dimension);
     int range_minus_two = image_gauss[0].size() - 2;
     vector<vector<float>> window (dimension,vector<float> (dimension, 0));
-    cout << to_string(image_gauss.size()) << " "<< to_string(image_gauss[0].size()) <<endl;
+    //cout << to_string(image_gauss.size()) << " "<< to_string(image_gauss[0].size()) <<endl;
     //#pragma omp parallel for schedule(static)
     for (int i = 2; i < image_gauss.size()-2; ++i) {
         // vector<vector<float>> window (dimension,vector<float> (dimension, 0));
@@ -160,7 +160,7 @@ void sobel(vector<vector<int>> &image_vector, vector<vector<int>> &edges_vector)
     CTRACK;
     int h = image_vector.size()-2;
     int w = image_vector[0].size() - 2;
-    cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
+    //cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
     // arrays for Gx and Gy
     int Gx[h][w];
     int Gy[h][w];
