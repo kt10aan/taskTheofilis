@@ -102,6 +102,22 @@ void insertGreyscaleInPaddedArray(int greyscale_image[H][W], int gpad_image[gpad
     }
 }
 
+void reflectPadding2(int gpad_image[gpadH][gpadW]) {
+    CTRACK;
+    for (int j = 0; j < gpadW; ++j) {
+        gpad_image[0][j+2] = gpad_image[4][j+2];
+        gpad_image[1][j+2] = gpad_image[3][j+2];
+        gpad_image[gpadH-1][j+2] = gpad_image[gpadH-5][j+2];
+        gpad_image[gpadH-2][j+2] = gpad_image[gpadH-4][j+2];
+    }
+    for (int i = 0; i < H; ++i) {
+        gpad_image[i][0] = gpad_image[i][4];
+        gpad_image[i][1] = gpad_image[i][3];
+        gpad_image[i][gpadW-1] = gpad_image[i][gpadW-5];
+        gpad_image[i][gpadW-2] = gpad_image[i][gpadW-4];
+    }
+}
+
 /*
 Create an array with a padding of 1 at each border.
 To be used for the image to be processes by the sobel filter.
@@ -192,10 +208,10 @@ void gaussBlur(int gpad_image[gpadH][gpadW], int image_gauss[H][W]) {
     CTRACK;
     float kernel[5][5];
     generateGaussKernel(kernel);
-
+    int sum =0;
     #pragma omp parallel for collapse(2) schedule(static)
-    for (int i = 2; i < gpadH - 2; ++i) {
-        for (int j = 2; j < gpadW -2 ; ++j) {
+    for (int i = 0; i < H ; ++i) {
+        for (int j = 0; j < W  ; ++j) {
             float window[5][5];
             int offsetX=-2;
             int offsetY=-2;
@@ -451,14 +467,13 @@ int main(int argc, char* argv[]) {
     // Insert the greyscale image in it
     insertGreyscaleInPaddedArray(greyscaleImage,gpaddedImage);
 
+    reflectPadding2(gpaddedImage);
     // Create an array to hold the gauss blur image
     int gaussImage[H][W];
     
     // Apply gaussian blur filter
     gaussBlur(gpaddedImage, gaussImage);
    
-    flattenArray(tempData, gaussImage);
-
     // Create an array with a zero padding of 1
     createPadding1Array(paddedImage);
 
