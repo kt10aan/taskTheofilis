@@ -102,6 +102,7 @@ void insertGreyscaleInPaddedArray(int greyscale_image[H][W], int gpad_image[gpad
     }
 }
 
+// Add reflect padding for the gauss blur filter
 void reflectPadding2(int gpad_image[gpadH][gpadW]) {
     CTRACK;
     for (int j = 0; j < gpadW; ++j) {
