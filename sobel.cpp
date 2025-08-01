@@ -210,8 +210,8 @@ void gaussBlur(int gpad_image[gpadH][gpadW], int image_gauss[H][W]) {
     generateGaussKernel(kernel);
     int sum =0;
     #pragma omp parallel for collapse(2) schedule(static)
-    for (int i = 0; i < H ; ++i) {
-        for (int j = 0; j < W  ; ++j) {
+    for (int i = 2; i < gpadH-2 ; ++i) {
+        for (int j = 2; j < gpadW-2  ; ++j) {
             float window[5][5];
             int offsetX=-2;
             int offsetY=-2;
