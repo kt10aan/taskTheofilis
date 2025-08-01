@@ -354,7 +354,7 @@ void testSobelHorizontal(int pad_image[padH][padW], int edges_image[H][W]) {
     bool edge_detected = false;
     
     for (int j = 0; j < W-1; ++j) {
-        if (edges_image[mid_row][j] > 0 ){
+        if (edges_image[mid_row][j] > 0 && edges_image[mid_row][j+20] > 0 && edges_image[mid_row][j-20] > 0){
             edge_detected = true;
             break;
         }
@@ -389,7 +389,7 @@ void testSobelVertical(int pad_image[padH][padW], int edges_image[H][W]) {
     bool edge_detected = false;
     
     for (int i = 0; i < H-1; ++i) {
-        if (edges_image[i][mid_col] > 0) {
+        if (edges_image[i][mid_col] > 0 && edges_image[i-20][mid_col] >0 && edges_image[i+20][mid_col]>0) {
             edge_detected = true;
             break;
         }
@@ -468,7 +468,9 @@ int main(int argc, char* argv[]) {
     // Insert the greyscale image in it
     insertGreyscaleInPaddedArray(greyscaleImage,gpaddedImage);
 
+    // Turn the zero padding to reflect padding
     reflectPadding2(gpaddedImage);
+
     // Create an array to hold the gauss blur image
     int gaussImage[H][W];
     
