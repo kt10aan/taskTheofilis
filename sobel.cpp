@@ -458,9 +458,6 @@ int main(int argc, char* argv[]) {
     int greyscaleImage[H][W];
     unflattenDataArray(tempData, greyscaleImage);
 
-    // Flatten edge image data
-    flattenArray(tempData, greyscaleImage);
-
     // // Create an array with a zero padding of 2
     int gpaddedImage[gpadH][gpadW];
     createPadding2Array(gpaddedImage);
