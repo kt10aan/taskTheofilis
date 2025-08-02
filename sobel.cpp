@@ -456,8 +456,6 @@ int main(int argc, char* argv[]) {
     
     // Apply gaussian blur filter
     gaussBlur(gpaddedImage, gaussImage);
-   
-    flattenArray(tempData, gaussImage);
 
     // Create an array with a zero padding of 1
     createPadding1Array(paddedImage);
