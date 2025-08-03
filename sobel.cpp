@@ -158,6 +158,15 @@ Convolution functions for 3x3 and 5x5 kernels.
 Again,vectors wold be more elegant and easier without the 
 need for 2 different functions
 */
+int convolution1D(float window[5], float kernel[5]) {
+    CTRACK;
+    int sum=0;
+    for (int i = 0; i < 5 ; ++i){
+            sum  += window[i] * kernel[i];
+        }
+    return sum;
+}
+
 int convolution3x3(float window[3][3], float kernel[3][3]) {
     CTRACK;
     int sum=0;
@@ -181,7 +190,7 @@ int convolution5x5(float window[5][5], float kernel[5][5]) {
 }
 
 // Function for a 5x5 gauss kernel with a sigma of 1.0
-void generateGaussKernel(float kernel[5][5]) {
+void generate1DGaussKernel(float kernel[5]) {
 CTRACK;
 float sigma=1.0;
 int offset = 5 / 2;
@@ -189,44 +198,51 @@ double sum = 0.0;
         
     // Generate 2D gaussian kernel kernel
     for (int i = 0; i < 5; i++) {
-        for (int j = 0; j < 5; j++) {
             int x = i - offset;
-            int y = j - offset;
-                double value = exp(-(x*x + y*y) / (2 * sigma * sigma)) / (2 * M_PI * sigma * sigma);
-                kernel[i][j] = value;
+                double value = exp(-(x*x) / (2.0 * sigma * sigma));
+                kernel[i] = value;
                 sum += value;
             }
-        } 
 
     // Normalize kernel
     for (int i = 0; i < 5; i++) {
-        for (int j = 0; j < 5; j++) {
-            kernel[i][j] /= sum;
-        }
+            kernel[i] /= sum;
     }
 }
 
 // Smoothing function using gauss blur filter
 void gaussBlur(array<array<int, gpadW>, gpadH> &gpad_image, array<array<int, W>, H> &image_gauss) {
     CTRACK;
-    float kernel[5][5];
-    generateGaussKernel(kernel);
-    int sum =0;
-    #pragma omp parallel for collapse(2) schedule(static)
+    float kernel[5];
+    generate1DGaussKernel(kernel);
+    float window[5];
+    int offset=-2;
+    // #pragma omp parallel for collapse(2) schedule(static)
+
+    // 
     for (int i = 2; i < gpadH-2 ; ++i) {
-        for (int j = 2; j < gpadW-2  ; ++j) {
-            float window[5][5];
-            int offsetX=-2;
-            int offsetY=-2;
+        for (int j = 2; j < gpadW-2 ; ++j) {
+            //float window[5];
+            offset=-2;
             for (int x=0; x < 5; ++x) {
-                for (int y=0; y < 5 ; ++y) {
-                    window[x][y] = gpad_image[i+offsetX][j+offsetY];
-                    offsetY++;
-                }
-                offsetX++;
-                offsetY=-2;
+                window[x] = gpad_image[i][j+offset];
+                offset++;
             }
-            image_gauss[i][j] = convolution5x5(window,kernel);
+            image_gauss[i][j] = convolution1D(window,kernel);
+            cout << " TEST "  << to_string(i)  <<  " " << to_string(j) << endl;
+        }
+    }
+
+    for (int i = 2; i < gpadH-2  ; ++i) {
+        for (int j = 2; j < gpadW-2  ; ++j) {
+            // float window[5];
+            offset=-2;
+            for (int x=0; x < 5; ++x) {
+                window[x] = gpad_image[i+offset][j];
+                offset++;
+            }
+            image_gauss[i][j] = convolution1D(window,kernel);
+           // cout << " TEST2 "  << to_string(i)  <<  " " << to_string(j) << endl;
         }
     }
 }
