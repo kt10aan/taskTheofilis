@@ -226,7 +226,7 @@ void gaussBlur(array<array<int, gpadW>, gpadH> &gpad_image, array<array<int, W>,
                 offsetX++;
                 offsetY=-2;
             }
-            image_gauss[i][j] = convolution5x5(window,kernel);
+            image_gauss[i-2][j-2] = convolution5x5(window,kernel);
         }
     }
 }
