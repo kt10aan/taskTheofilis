@@ -196,7 +196,7 @@ float sigma=1.0;
 int offset = 5 / 2;
 double sum = 0.0;
         
-    // Generate 2D gaussian kernel kernel
+    // Generate 1D gaussian kernel kernel
     for (int i = 0; i < 5; i++) {
             int x = i - offset;
                 double value = exp(-(x*x) / (2.0 * sigma * sigma));
@@ -215,34 +215,31 @@ void gaussBlur(array<array<int, gpadW>, gpadH> &gpad_image, array<array<int, W>,
     CTRACK;
     float kernel[5];
     generate1DGaussKernel(kernel);
-    float window[5];
-    int offset=-2;
-    // #pragma omp parallel for collapse(2) schedule(static)
-
-    // 
+    
+    #pragma omp parallel for collapse(2) schedule(static) 
     for (int i = 2; i < gpadH-2 ; ++i) {
         for (int j = 2; j < gpadW-2 ; ++j) {
-            //float window[5];
-            offset=-2;
+            float window[5];
+            int offset=-2;
             for (int x=0; x < 5; ++x) {
                 window[x] = gpad_image[i][j+offset];
                 offset++;
             }
-            image_gauss[i][j] = convolution1D(window,kernel);
-            cout << " TEST "  << to_string(i)  <<  " " << to_string(j) << endl;
+            image_gauss[i-2][j-2] = convolution1D(window,kernel);
         }
     }
 
+     #pragma omp parallel for collapse(2) schedule(static) 
     for (int i = 2; i < gpadH-2  ; ++i) {
         for (int j = 2; j < gpadW-2  ; ++j) {
-            // float window[5];
-            offset=-2;
+            float windowY[5];
+            int offsetY=-2;
             for (int x=0; x < 5; ++x) {
-                window[x] = gpad_image[i+offset][j];
-                offset++;
+                windowY[x] = gpad_image[i+offsetY][j];
+                offsetY++;
             }
-            image_gauss[i][j] = convolution1D(window,kernel);
-           // cout << " TEST2 "  << to_string(i)  <<  " " << to_string(j) << endl;
+            offsetY = -2;
+            image_gauss[i-2][j-2] = convolution1D(windowY,kernel);
         }
     }
 }
