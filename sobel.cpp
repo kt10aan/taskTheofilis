@@ -109,12 +109,10 @@ void gaussBlur(vector<vector<int>> &gpad_image, vector<vector<int>> &image_gauss
     int range_minus_two = gpad_image[0].size() - 2;
     vector<vector<float>> window (dimension,vector<float> (dimension, 0));
 
-    //#pragma omp parallel for schedule(static)
-    int gx =0;
-    int gy = 0;
+    #pragma omp parallel for schedule(static)
     for (int i = 2; i < gpad_image.size()-2; ++i) {
-        // vector<vector<float>> window (dimension,vector<float> (dimension, 0));
         for (int j = 2; j < range_minus_two; ++j) {
+            vector<vector<float>> window (dimension,vector<float> (dimension, 0));
             int offsetX=-2;
             int offsetY=-2;
             for (int x=0; x < dimension; ++x) {
@@ -125,11 +123,8 @@ void gaussBlur(vector<vector<int>> &gpad_image, vector<vector<int>> &image_gauss
                 offsetX++;
                 offsetY=-2;
             }
-            image_gauss[gx][gy] = convolution(window,kernel,dimension);
-            gy++;
+            image_gauss[i-2][j-2] = convolution(window,kernel,dimension);
         }
-        gx++;
-        gy=0;
     }
 }
 
