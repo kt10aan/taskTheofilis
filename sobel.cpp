@@ -43,7 +43,6 @@ void unflattenArrayToVector(uint8_t* data_array, vector<vector<int>> &image_vect
         for (int y=0; y < column_num; ++y) {
             int index = (x * column_num + y) ;            
             image_vector[x][y]=data_array[index];
-             //cout << to_string(x) << " " << to_string(y) << " " << image_vector[x][y] << endl;
         }
     }  
 }
@@ -52,7 +51,6 @@ void padImage(vector<vector<int>> &image_vector, int padding) {
     CTRACK;
     int old_rows = image_vector.size();
     int old_columns = image_vector[0].size();
-    //cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
     vector<vector<int>> original = image_vector;
 
     int new_rows = old_rows + padding * 2;
@@ -64,26 +62,6 @@ void padImage(vector<vector<int>> &image_vector, int padding) {
             image_vector[i+padding][j+padding] = original[i][j];
         }
     }
-    //cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
-}
-
-void dePadImage(vector<vector<int>> &image_vector, int padding) {
-    CTRACK;
-    int old_rows = image_vector.size();
-    int old_columns = image_vector[0].size();
-    //cout << to_string(old_rows) << " " << to_string(old_columns) << endl;
-    vector<vector<int>> original = image_vector;
-
-    int new_rows = old_rows + padding * 2;
-    int new_columns = old_columns + padding * 2;
-    image_vector.assign(new_rows, vector<int>(new_columns, 0));
-
-    for (int i = 0; i < new_rows; ++i) {
-        for (int j = 0; j < new_columns; ++j) {
-            image_vector[i][j] = original[i+1][j+1];
-        }
-    }
-    //cout << to_string(new_rows) << " " << to_string(new_columns) << endl;
 }
 
 int convolution(vector<vector<float>> &window, vector<vector<float>> &kernel, int kernel_dimension) {
@@ -124,30 +102,34 @@ void generateGaussKernel(vector<vector<float>> &kernel, int dimension) {
 }
 
 // // Smoothing function using gauss blur filter
-void gaussBlur(vector<vector<int>> &image_gauss, int dimension) {
+void gaussBlur(vector<vector<int>> &gpad_image, vector<vector<int>> &image_gauss, int dimension) {
     CTRACK;
     vector<vector<float>> kernel (dimension, vector<float> (dimension, 0));
     generateGaussKernel(kernel, dimension);
-    int range_minus_two = image_gauss[0].size() - 2;
+    int range_minus_two = gpad_image[0].size() - 2;
     vector<vector<float>> window (dimension,vector<float> (dimension, 0));
-    //cout << to_string(image_gauss.size()) << " "<< to_string(image_gauss[0].size()) <<endl;
+
     //#pragma omp parallel for schedule(static)
-    for (int i = 2; i < image_gauss.size()-2; ++i) {
+    int gx =0;
+    int gy = 0;
+    for (int i = 2; i < gpad_image.size()-2; ++i) {
         // vector<vector<float>> window (dimension,vector<float> (dimension, 0));
         for (int j = 2; j < range_minus_two; ++j) {
             int offsetX=-2;
             int offsetY=-2;
             for (int x=0; x < dimension; ++x) {
                 for (int y=0; y < dimension ; ++y) {
-                    window[x][y] = image_gauss[i+offsetX][j+offsetY];
+                    window[x][y] = gpad_image[i+offsetX][j+offsetY];
                     offsetY++;
                 }
                 offsetX++;
                 offsetY=-2;
             }
-            image_gauss[i][j] = convolution(window,kernel,dimension);
-            // cout << to_string(i) << " " << to_string(j) << " " << image_gauss[i][j] << endl;
+            image_gauss[gx][gy] = convolution(window,kernel,dimension);
+            gy++;
         }
+        gx++;
+        gy=0;
     }
 }
 
@@ -160,7 +142,7 @@ void sobel(vector<vector<int>> &image_vector, vector<vector<int>> &edges_vector)
     CTRACK;
     int h = image_vector.size()-2;
     int w = image_vector[0].size() - 2;
-    //cout << to_string(image_vector.size()) << " "<< to_string(image_vector[0].size()) <<endl;
+    
     // arrays for Gx and Gy
     int Gx[h][w];
     int Gy[h][w];
@@ -190,11 +172,8 @@ void sobel(vector<vector<int>> &image_vector, vector<vector<int>> &edges_vector)
             Gy[i-1][j-1] = convolution(window, kernelY, 3);
             sqSum = Gx[i-1][j-1]*Gx[i-1][j-1] + Gy[i-1][j-1]*Gy[i-1][j-1];
             edges_vector[i-1][j-1] = sqrt(sqSum);
-            //cout << to_string(i-1) << " "<< to_string(j-1) <<endl;
-            //angle[i-1][j-1] = atan2(Gy[i-1][j-1],Gx[i-1][j-1]);
         }
     }
-    //cout << to_string(edges_vector.size()) << " "<< to_string(edges_vector[0].size()) <<endl;
 }
 
 // // Flatten the 2D array so it can be written to file
@@ -205,7 +184,6 @@ void flattenVectorToArray(uint8_t* image_data, vector<vector<int>> &image_vector
         for (int y=0; y < column_num; ++y) {
             int index = (x * column_num + y) ;            
             image_data[index]=image_vector[x][y];
-            //cout << to_string(x) << " " << to_string(y) << " " << image_vector[x][y] << endl;
         }
     }  
 }
@@ -347,7 +325,7 @@ int main(int argc, char* argv[]) {
     // Check for the presence of the input file
     fstream f(inputPath);
         if (f.good()) {
-            cout << "Input file: " << inputPath << endl;
+            cout << "Input filegy++;: " << inputPath << endl;
         }
         else {
             cout << "Input file not found" << endl;
@@ -388,13 +366,15 @@ int main(int argc, char* argv[]) {
 
     padImage(imageVector,2);
 
-    gaussBlur(imageVector, 5);
+    vector<vector<int>> imageGauss(height, vector<int> (width, 0));
+    gaussBlur(imageVector, imageGauss,5);
   
-    dePadImage(imageVector, -1);
+    padImage(imageGauss,1);
+    //dePadImage(imageVector, -1);
 
     vector<vector<int>> edgesVector(height, vector<int> (width, 0));
 
-    sobel(imageVector,edgesVector);
+    sobel(imageGauss,edgesVector);
     // Flatten edge image data
     flattenVectorToArray(tempData, edgesVector);
     stbi_write_png(outputPath.c_str(), width, height, 1, tempData, width);
