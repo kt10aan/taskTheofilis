@@ -199,7 +199,7 @@ double sum = 0.0;
     // Generate 1D gaussian kernel kernel
     for (int i = 0; i < 5; i++) {
             int x = i - offset;
-                double value = exp(-(x*x) / (2.0 * sigma * sigma));
+                double value = exp(-(x*x ) / (2 * sigma * sigma)) / (2 * M_PI * sigma * sigma);
                 kernel[i] = value;
                 sum += value;
             }
